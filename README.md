@@ -97,6 +97,8 @@ Perfect for:
 
 ⬇️ **Update checking** – Settings shows new releases with DMG and ZIP download links
 
+🔒 **Privacy first** – Anonymous usage stats only, off with one switch. See [Privacy](#privacy)
+
 ## 📥 Download & Installation
 
 **[Download the latest version](https://github.com/spreadpaper/SpreadPaper/releases/latest)**
@@ -132,6 +134,22 @@ Got SpreadPaper running across your monitors? Post a photo of your desk in the [
 [Create a Show and tell post](https://github.com/spreadpaper/SpreadPaper/discussions/new?category=show-and-tell)
 
 With your permission, a few setups will be featured on the SpreadPaper website, credited by GitHub handle.
+
+## Privacy
+
+SpreadPaper sends a few anonymous usage events so we can see how many people use it and which features matter. You can turn this off at any time in **Settings > General > Share anonymous usage data**.
+
+What is sent, and nothing more:
+
+| Event | When | Properties |
+|---|---|---|
+| `app_opened` | Once per launch | Number of displays |
+| `wizard_completed` | First-run wizard finished | Number of images picked |
+| `wallpaper_applied` | A wallpaper is set | Kind (static, light/dark, dynamic), number of displays and images, whether it succeeded |
+
+Every event also carries the app version, macOS version and CPU architecture, plus a random install ID created on your Mac.
+
+What is never sent: your images, file names, display names, your name, email or account, or anything else that identifies you. Events go to [PostHog](https://posthog.com) (US cloud) with person profiles and GeoIP lookups disabled, and the project discards IP addresses. Turning sharing off deletes the install ID, so turning it back on starts as a new, unlinked install. Debug builds and builds without an API key send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift).
 
 ## Requirements
 

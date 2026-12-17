@@ -49,6 +49,14 @@ private struct GeneralSettingsTab: View {
                 Text("Gap between adjacent displays in screen points. Per-display widths are set in the editor.")
             }
 
+            Section {
+                Toggle("Share anonymous usage data", isOn: $settings.shareUsageData)
+            } header: {
+                Text("Privacy")
+            } footer: {
+                Text("Sends the app version, macOS version, number of displays and which wallpaper kinds you apply. Never your images, file names or anything that identifies you. [What is collected](https://github.com/spreadpaper/SpreadPaper#privacy)")
+            }
+
             if showsLegacySection {
                 Section {
                     if manager.canOfferLegacyImport {
@@ -71,9 +79,12 @@ private struct GeneralSettingsTab: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: showsLegacySection ? 260 : 170)
+        .frame(height: showsLegacySection ? 370 : 280)
         .toast($toastMessage, topPadding: 16)
         .onChange(of: settings.bezelGap) { _, _ in manager.refreshScreens() }
+        .onChange(of: settings.shareUsageData) { _, isOn in
+            if !isOn { Analytics.shared.resetInstallID() }
+        }
         .confirmationDialog(
             "Remove the wallpapers saved by earlier versions?",
             isPresented: Binding(
