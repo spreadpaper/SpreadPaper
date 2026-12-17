@@ -839,16 +839,15 @@ struct EditorView: View {
         }
     }
 
-    /// Most images the current wallpaper type can hold.
+    /// Most images the current wallpaper type can hold. A Dynamic schedule has no cap.
     private var maxImages: Int {
-        wallpaperType == .appearance ? 2 : wallpaperType == .dynamic ? 16 : 1
+        wallpaperType == .appearance ? 2 : wallpaperType == .dynamic ? .max : 1
     }
 
     /// Appends readable images up to the type's limit and returns how many were added.
-    /// Each slot gets the default time of day for its position.
+    /// A Dynamic slot starts at the time `ScheduleSlots` picks for the schedule so far.
     @discardableResult
     private func addImages(from urls: [URL]) -> Int {
-        let dayPhases = [(7,0),(9,0),(12,0),(15,0),(17,0),(19,0),(21,0),(23,0),(1,0),(3,0),(5,0),(6,0),(8,0),(10,0),(14,0),(16,0)]
         let countBefore = loadedImages.count
 
         for url in urls {
@@ -861,7 +860,7 @@ struct EditorView: View {
             if wallpaperType == .appearance {
                 hour = slot == 0 ? 12 : 0; minute = 0
             } else if wallpaperType == .dynamic {
-                (hour, minute) = slot < dayPhases.count ? dayPhases[slot] : (min(slot + 7, 23), 0)
+                (hour, minute) = ScheduleSlots.nextTime(after: variants.map { ($0.hour, $0.minute) })
             } else {
                 hour = 12; minute = 0
             }
