@@ -139,7 +139,20 @@ With your permission, a few setups will be featured on the SpreadPaper website, 
 
 SpreadPaper sends a few anonymous usage events. They tell us how many people use the app and which wallpaper kinds they set, so we know what to fix and build next. To stop them, turn off **Share anonymous usage data** in Settings > General.
 
-This is everything that is sent:
+### What we do with the data
+
+- Count how many Macs run SpreadPaper each week and how many still use it a month later.
+- See which app and macOS versions are in use, so we know when it is safe to drop support for an old one.
+- See which wallpaper kinds people set and how often setting one fails, so we know which features to fix and improve first.
+
+### What we don't do
+
+- We don't sell the data or share it with anyone. Only the SpreadPaper maintainers can see it, in PostHog, which stores it for us.
+- We don't show ads or track you in other apps or on websites.
+- We don't link the data to you. There is no account, no name, no email and no IP address in it, so we couldn't tell who you are even if we wanted to.
+- We don't send your images, file names or display names.
+
+### Everything that is sent
 
 | Event | When | Properties |
 |---|---|---|
@@ -149,7 +162,7 @@ This is everything that is sent:
 
 Every event also carries the app version, the macOS version, the CPU architecture (Intel or Apple silicon) and a random ID created on your Mac. That ID is not tied to you, your Apple account or your hardware.
 
-Your images, file names, display names, name and email are never sent. Events go to [PostHog](https://posthog.com) (US cloud). It is set up to keep no profile of you and to skip location lookups, and the project does not store IP addresses. Turning sharing off deletes the random ID, so anything sent after you turn it back on can't be linked to what was sent before. Debug builds, and builds without an API key such as forks, send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift).
+Events go to [PostHog](https://posthog.com) (US cloud). It is set up to keep no profile of you and to skip location lookups, and the project does not store IP addresses. Turning sharing off deletes the random ID, so anything sent after you turn it back on can't be linked to what was sent before. Debug builds, and builds without an API key such as forks, send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift), so you can check all of this yourself.
 
 ## Requirements
 
