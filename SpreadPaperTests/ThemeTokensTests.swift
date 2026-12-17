@@ -25,7 +25,7 @@ struct ThemeTokensTests {
             .cdTextPrimary, .cdTextSecondary, .cdTextTertiary,
             .cdAccent,
             .cdSuccess, .cdDanger, .cdDynamicTint, .cdAppearanceTint,
-            .cdCanvasBg, .cdOverlayScrim, .cdOverlayScrimSoft,
+            .cdCanvasBg, .cdOverlayScrim, .cdOverlayScrimSoft, .cdCroppedScrim,
             .cdShadow, .cdShadowStrong,
             .cdHighlightStroke, .cdHighlightStrokeSoft,
             .cdHoverFill, .cdActiveFill, .cdOutlineOnLight, .cdKnob
