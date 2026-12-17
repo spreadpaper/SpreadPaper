@@ -56,6 +56,9 @@ extension Color {
     /// Lighter scrim for controls that float on a thumbnail.
     static let cdOverlayScrimSoft = Color.black.opacity(0.45)
 
+    /// Dims the parts of an image on the editor canvas that no display shows.
+    static let cdCroppedScrim = Color.black.opacity(0.62)
+
     /// Drop shadow under panels, cards and toasts.
     static let cdShadow = Color.black.opacity(0.4)
 
