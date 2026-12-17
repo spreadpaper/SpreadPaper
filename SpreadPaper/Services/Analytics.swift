@@ -8,7 +8,7 @@ import os
 /// The key is a PostHog project API key: it can only send events, never read them,
 /// so it is safe in a public repository.
 nonisolated enum AnalyticsConfig {
-    static let apiKey = ""
+    static let apiKey = "phc_wV23L7Jrh5nEWjVoNA67CJEmTBgA7faiABC2VaZHNSw3"
     static let host = URL(string: "https://us.i.posthog.com")!
 }
 
