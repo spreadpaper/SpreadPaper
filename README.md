@@ -71,7 +71,7 @@ Perfect for:
 
 🌓 **Light & Dark** – A light image and a dark one, switched by the macOS appearance
 
-🕑 **Dynamic** – Up to 16 images on a time-of-day schedule, in sync on every screen
+🕑 **Dynamic** – Any number of images on a time-of-day schedule, in sync on every screen
 
 **In the editor**
 

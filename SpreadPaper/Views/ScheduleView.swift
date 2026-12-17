@@ -9,7 +9,7 @@ import PhosphorSwift
 /// Copy a schedule entry reads out, kept pure so it can be unit tested.
 /// Times arrive as minutes since midnight.
 nonisolated enum ScheduleEntryText {
-    /// Place names for the sixteen images a dynamic preset can hold.
+    /// Place names spelled out for the first sixteen images of a schedule.
     private static let ordinals = [
         "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth",
         "Ninth", "Tenth", "Eleventh", "Twelfth", "Thirteenth", "Fourteenth", "Fifteenth", "Sixteenth"
