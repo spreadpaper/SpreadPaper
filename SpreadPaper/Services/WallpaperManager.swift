@@ -502,6 +502,16 @@ class WallpaperManager {
         return succeeded
     }
 
+    /// Reports one finished apply: its kind and counts, never the images themselves.
+    private func trackApply(_ kind: WallpaperType, images: Int, succeeded: Set<CGDirectDisplayID>) {
+        Analytics.shared.track(.wallpaperApplied(
+            kind: kind,
+            displayCount: connectedScreens.count,
+            imageCount: images,
+            succeeded: allDisplaysSucceeded(succeeded)
+        ))
+    }
+
     /// True when every currently connected display got its wallpaper set.
     private func allDisplaysSucceeded(_ succeeded: Set<CGDirectDisplayID>) -> Bool {
         succeeded.count == connectedScreens.count
@@ -547,6 +557,7 @@ class WallpaperManager {
             options: [.imageScaling: NSImageScaling.scaleAxesIndependently.rawValue],
             failureCopy: { "The wallpaper couldn't be set on \($0)." }
         )
+        trackApply(.standard, images: 1, succeeded: succeeded)
 
         cleanupRenderDirectory(
             wallpapersDir,
@@ -611,6 +622,7 @@ class WallpaperManager {
         }
 
         let succeeded = applyRendered(results, options: [:], failureCopy: { "The dynamic wallpaper couldn't be set on \($0)." })
+        trackApply(.dynamic, images: images.count, succeeded: succeeded)
         cleanupRenderDirectory(
             presetDir,
             results: results,
@@ -669,6 +681,7 @@ class WallpaperManager {
         }
 
         let succeeded = applyRendered(results, options: [:], failureCopy: { "The wallpaper couldn't be set on \($0)." })
+        trackApply(.appearance, images: 2, succeeded: succeeded)
         cleanupRenderDirectory(
             presetDir,
             results: results,

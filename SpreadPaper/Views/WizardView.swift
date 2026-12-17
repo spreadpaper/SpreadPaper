@@ -159,6 +159,7 @@ struct WizardView: View {
     private func openEditor(with urls: [URL]) {
         guard !urls.isEmpty else { return }
         settings.hasCompletedWizard = true
+        Analytics.shared.track(.wizardCompleted(imageCount: urls.count))
         let type: WallpaperType = urls.count == 1 ? .standard : .dynamic
         navigation.navigateToNewEditor(type: type, imageURLs: urls)
     }

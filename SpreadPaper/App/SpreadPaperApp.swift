@@ -35,6 +35,9 @@ struct SpreadPaperApp: App {
             .task {
                 await checkForUpdates()
             }
+            .task {
+                Analytics.shared.track(.appOpened(displayCount: manager.connectedScreens.count))
+            }
             .onAppear {
                 if !settings.hasCompletedWizard {
                     navigation.route = .wizard
