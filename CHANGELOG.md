@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.11.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.10.1...v1.11.0) (2026-12-17)
+
+
+### Features
+
+* add anonymous usage analytics with an opt-out in Settings ([#166](https://github.com/spreadpaper/SpreadPaper/issues/166)) ([7ba3bd5](https://github.com/spreadpaper/SpreadPaper/commit/7ba3bd582a1ec9d5f11efddf409f8a52367d473a))
+* allow any number of images in a Dynamic wallpaper ([#170](https://github.com/spreadpaper/SpreadPaper/issues/170)) ([7472418](https://github.com/spreadpaper/SpreadPaper/commit/7472418f6e6e2fa43619120dcfe5a11cd1b84e39))
+* install with Homebrew from the SpreadPaper tap ([#163](https://github.com/spreadpaper/SpreadPaper/issues/163)) ([38be65b](https://github.com/spreadpaper/SpreadPaper/commit/38be65bf4b1e7a14f02d6c8a8477b9c974156d58))
+
+
+### Miscellaneous Chores
+
+* notarize releases when Developer ID secrets are set ([#167](https://github.com/spreadpaper/SpreadPaper/issues/167)) ([129c698](https://github.com/spreadpaper/SpreadPaper/commit/129c6988b59c8f8c1d211d8ea0219d13f11640f8))
+
 ## [1.10.1](https://github.com/spreadpaper/SpreadPaper/compare/v1.10.0...v1.10.1) (2026-09-14)
 
 
