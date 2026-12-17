@@ -97,6 +97,8 @@ Perfect for:
 
 ⬇️ **Update checking** – Settings shows new releases with DMG and ZIP download links
 
+🔒 **Anonymous usage stats** – Shows us which features people use, so we know what to improve. Turn it off in Settings. See [Privacy](#privacy)
+
 ## 📥 Download & Installation
 
 **[Download the latest version](https://github.com/spreadpaper/SpreadPaper/releases/latest)**
@@ -132,6 +134,22 @@ Got SpreadPaper running across your monitors? Post a photo of your desk in the [
 [Create a Show and tell post](https://github.com/spreadpaper/SpreadPaper/discussions/new?category=show-and-tell)
 
 With your permission, a few setups will be featured on the SpreadPaper website, credited by GitHub handle.
+
+## Privacy
+
+SpreadPaper sends a few anonymous usage events. They tell us how many people use the app and which wallpaper kinds they set, so we know what to fix and build next. To stop them, turn off **Share anonymous usage data** in Settings > General.
+
+This is everything that is sent:
+
+| Event | When | Properties |
+|---|---|---|
+| `app_opened` | Once per launch | Number of displays |
+| `wizard_completed` | First-run wizard finished | Number of images picked |
+| `wallpaper_applied` | A wallpaper is set | Kind (static, light/dark, dynamic), number of displays and images, whether it succeeded |
+
+Every event also carries the app version, the macOS version, the CPU architecture (Intel or Apple silicon) and a random ID created on your Mac. That ID is not tied to you, your Apple account or your hardware.
+
+Your images, file names, display names, name and email are never sent. Events go to [PostHog](https://posthog.com) (US cloud). It is set up to keep no profile of you and to skip location lookups, and the project does not store IP addresses. Turning sharing off deletes the random ID, so anything sent after you turn it back on can't be linked to what was sent before. Debug builds, and builds without an API key such as forks, send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift).
 
 ## Requirements
 

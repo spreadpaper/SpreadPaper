@@ -34,6 +34,13 @@ class AppSettings {
         }
     }
 
+    /// Whether anonymous usage events are sent. On unless the user turns it off in Settings.
+    var shareUsageData: Bool {
+        didSet {
+            UserDefaults.standard.set(shareUsageData, forKey: "shareUsageData")
+        }
+    }
+
     /// Frame widths of one display, falling back to half the uniform gap on every edge.
     func bezel(for displayID: CGDirectDisplayID) -> Bezel {
         let entry = bezelWidths[String(displayID)]
@@ -58,6 +65,7 @@ class AppSettings {
         self.bezelGap = UserDefaults.standard.double(forKey: "bezelGap")
         self.bezelWidths = UserDefaults.standard.dictionary(forKey: "bezelWidths") as? [String: [String: Double]] ?? [:]
         self.bezelPerDisplay = UserDefaults.standard.bool(forKey: "bezelPerDisplay")
+        self.shareUsageData = UserDefaults.standard.object(forKey: "shareUsageData") as? Bool ?? true
 
         // Clears keys no current setting reads.
         UserDefaults.standard.removeObject(forKey: "showInMenuBar")
