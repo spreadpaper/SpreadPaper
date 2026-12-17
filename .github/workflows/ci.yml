@@ -4,19 +4,41 @@ on:
   pull_request:
   push:
     branches:
-      - main
+      - main  # Runs on main seed the caches every pull request restores from
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            app:
+              - 'SpreadPaper/**'
+              - 'SpreadPaperTests/**'
+              - 'SpreadPaper.xcodeproj/**'
+              - '.github/workflows/ci.yml'
+
+  # A skipped job still satisfies the required "Build and test" check, so a
+  # docs-only pull request merges without waiting for a macOS runner.
   build-and-test:
     name: Build and test
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' || github.event_name == 'workflow_dispatch' }}
     runs-on: macos-26  # Same image as the release build, so a green PR builds the way a release will
     timeout-minutes: 30
 
@@ -29,14 +51,21 @@ jobs:
         with:
           xcode-version: '^26'
 
-      - name: Cache Swift packages
+      # Packages and their build products come from the last run on main, so only
+      # the app and its tests compile. A pull request cannot save to main's cache.
+      - name: Cache packages and build products
         uses: actions/cache@v4
         with:
-          path: build/SourcePackages
-          key: spm-${{ hashFiles('SpreadPaper.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          path: |
+            build/SourcePackages
+            build/DerivedData
+          key: xcode-${{ runner.os }}-${{ hashFiles('SpreadPaper.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            xcode-${{ runner.os }}-${{ hashFiles('SpreadPaper.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}-
 
       # The project signs ad hoc ("-") with no team, so tests run on a hosted runner
-      # without any signing secrets.
+      # without any signing secrets. The settings below drop work a test run never
+      # uses: the index store, SwiftUI previews, the debug dylib and coverage.
       - name: Build and run tests
         run: |
           set -o pipefail
@@ -47,7 +76,14 @@ jobs:
             -destination 'platform=macOS' \
             -derivedDataPath build/DerivedData \
             -clonedSourcePackagesDirPath build/SourcePackages \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            -enableCodeCoverage NO \
             -resultBundlePath build/TestResults.xcresult \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            ENABLE_PREVIEWS=NO \
+            ENABLE_DEBUG_DYLIB=NO \
             | tee build/xcodebuild.log
 
       - name: Upload test results
