@@ -140,3 +140,29 @@ jobs:
           tag_name: ${{ needs.release-please.outputs.tag_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 7. Point the Homebrew tap at this release. A GitHub App installed on
+      # spreadpaper/homebrew-tap only (Actions: read and write) mints a short-lived token.
+      # Without HOMEBREW_TAP_APP_ID the tap's own schedule picks the release up, so this
+      # step never fails a release.
+      - name: Get Homebrew tap token
+        id: tap-token
+        if: ${{ vars.HOMEBREW_TAP_APP_ID != '' }}
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.HOMEBREW_TAP_APP_ID }}
+          private-key: ${{ secrets.HOMEBREW_TAP_APP_PRIVATE_KEY }}
+          owner: spreadpaper
+          repositories: homebrew-tap
+
+      - name: Update Homebrew tap
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "No Homebrew tap token; the tap's schedule will pick this release up."
+            exit 0
+          fi
+          gh workflow run update.yml --repo spreadpaper/homebrew-tap
