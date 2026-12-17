@@ -13,16 +13,13 @@ struct MonitorPreviewView: View {
     let canvasWidth: CGFloat
     let canvasHeight: CGFloat
 
-    /// Opacity of the scrim over the parts of the image no display shows.
-    private let clippedDimming: Double = 0.62
-
     var body: some View {
         let panels = screens.map { normalize(frame: $0.frame) }
 
         ZStack {
             // Everything outside a panel is cropped away on apply; show that.
             OutsidePanelsShape(canvas: CGRect(x: 0, y: 0, width: canvasWidth, height: canvasHeight), panels: panels)
-                .fill(Color.black.opacity(clippedDimming), style: FillStyle(eoFill: true))
+                .fill(Color.cdCroppedScrim, style: FillStyle(eoFill: true))
 
             ForEach(screens) { display in
                 let panel = normalize(frame: display.frame)
@@ -87,7 +84,7 @@ private struct DisplayNameLabel: View {
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background(
-                Capsule().fill(Color.black.opacity(0.6))
+                Capsule().fill(Color.cdShadowStrong)
             )
             .overlay(
                 Capsule().strokeBorder(Color.cdHighlightStroke, lineWidth: 1)

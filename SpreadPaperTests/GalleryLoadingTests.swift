@@ -33,6 +33,11 @@ private final class Gate {
 /// A run that stops moving is given up on, and one that keeps moving is not.
 @MainActor
 struct GalleryLoadingTests {
+    /// How long a run may take before the test calls it hung. Only a hang guard: the
+    /// outcomes come from the idle waits. It is generous because every suite here shares
+    /// the main actor, and on a slow CI runner the source-scanning suites hold it for seconds.
+    private static let hangLimit: Duration = .seconds(60)
+
     /// Fails the test rather than hanging the suite when a run never returns.
     ///
     /// - Parameters:
@@ -76,7 +81,7 @@ struct GalleryLoadingTests {
         let (events, continuation) = AsyncStream<ThumbnailEvent>.makeStream()
         defer { continuation.finish() }
 
-        let outcome = await within(.seconds(5)) {
+        let outcome = await within(Self.hangLimit) {
             await ThumbnailRun.consume(
                 events, stopping: continuation, requested: 4, idle: .milliseconds(40), onEvent: { _ in }
             )
@@ -92,7 +97,7 @@ struct GalleryLoadingTests {
         defer { continuation.finish() }
 
         let applied = Delivery()
-        let outcome = await within(.seconds(5)) {
+        let outcome = await within(Self.hangLimit) {
             await ThumbnailRun.consume(
                 events, stopping: continuation, requested: 5, idle: .milliseconds(40),
                 onEvent: { _ in applied.count += 1 }
@@ -108,7 +113,7 @@ struct GalleryLoadingTests {
         continuation.yield(try rendered())
 
         let seenBeforeTheRunEnded = Delivery()
-        let outcome = await within(.seconds(5)) {
+        let outcome = await within(Self.hangLimit) {
             await ThumbnailRun.consume(
                 events, stopping: continuation, requested: 2, idle: .milliseconds(40),
                 onEvent: { _ in seenBeforeTheRunEnded.count += 1 }
@@ -134,7 +139,7 @@ struct GalleryLoadingTests {
         }
         defer { feeder.cancel() }
 
-        let outcome = await within(.seconds(10)) {
+        let outcome = await within(Self.hangLimit) {
             await ThumbnailRun.consume(
                 events, stopping: continuation, requested: arrivals, idle: .milliseconds(150), onEvent: { _ in }
             )
@@ -153,7 +158,7 @@ struct GalleryLoadingTests {
         continuation.yield(try rendered())
         continuation.finish()
 
-        let outcome = await within(.seconds(5)) {
+        let outcome = await within(Self.hangLimit) {
             await ThumbnailRun.consume(
                 events, stopping: continuation, requested: 3, idle: .milliseconds(40), onEvent: { _ in }
             )
@@ -166,7 +171,7 @@ struct GalleryLoadingTests {
         let (events, continuation) = AsyncStream<ThumbnailEvent>.makeStream()
         continuation.finish()
 
-        let outcome = await within(.seconds(5)) {
+        let outcome = await within(Self.hangLimit) {
             await ThumbnailRun.consume(
                 events, stopping: continuation, requested: 0, idle: .milliseconds(40), onEvent: { _ in }
             )
@@ -183,7 +188,7 @@ struct GalleryLoadingTests {
         for _ in 0..<jobs { continuation.yield(.skipped(presetId: UUID())) }
 
         let seen = Delivery()
-        let outcome = await within(.seconds(5)) {
+        let outcome = await within(Self.hangLimit) {
             await ThumbnailRun.consume(
                 events, stopping: continuation, requested: jobs, idle: .milliseconds(1),
                 sleep: { _ in await gate.wait() },
@@ -207,7 +212,7 @@ struct GalleryLoadingTests {
         for _ in 0..<6 { continuation.yield(.skipped(presetId: UUID())) }
         continuation.finish()
 
-        let outcome = await within(.seconds(5)) {
+        let outcome = await within(Self.hangLimit) {
             await ThumbnailRun.consume(
                 events, stopping: continuation, requested: 6, idle: .milliseconds(40), onEvent: { _ in }
             )
