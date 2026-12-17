@@ -54,7 +54,7 @@ private struct GeneralSettingsTab: View {
             } header: {
                 Text("Privacy")
             } footer: {
-                Text("Sends the app version, macOS version, number of displays and which wallpaper kinds you apply. Never your images, file names or anything that identifies you. [What is collected](https://github.com/spreadpaper/SpreadPaper#privacy)")
+                Text("Tells us how many people use SpreadPaper and which wallpaper kinds they set, so we know what to fix and build next. Your images and file names never leave your Mac. [What is sent](https://github.com/spreadpaper/SpreadPaper#privacy)")
             }
 
             if showsLegacySection {

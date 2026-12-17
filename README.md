@@ -97,7 +97,7 @@ Perfect for:
 
 ⬇️ **Update checking** – Settings shows new releases with DMG and ZIP download links
 
-🔒 **Privacy first** – Anonymous usage stats only, off with one switch. See [Privacy](#privacy)
+🔒 **Anonymous usage stats** – Shows us which features people use, so we know what to improve. Turn it off in Settings. See [Privacy](#privacy)
 
 ## 📥 Download & Installation
 
@@ -137,9 +137,9 @@ With your permission, a few setups will be featured on the SpreadPaper website, 
 
 ## Privacy
 
-SpreadPaper sends a few anonymous usage events so we can see how many people use it and which features matter. You can turn this off at any time in **Settings > General > Share anonymous usage data**.
+SpreadPaper sends a few anonymous usage events. They tell us how many people use the app and which wallpaper kinds they set, so we know what to fix and build next. To stop them, turn off **Share anonymous usage data** in Settings > General.
 
-What is sent, and nothing more:
+This is everything that is sent:
 
 | Event | When | Properties |
 |---|---|---|
@@ -147,9 +147,9 @@ What is sent, and nothing more:
 | `wizard_completed` | First-run wizard finished | Number of images picked |
 | `wallpaper_applied` | A wallpaper is set | Kind (static, light/dark, dynamic), number of displays and images, whether it succeeded |
 
-Every event also carries the app version, macOS version and CPU architecture, plus a random install ID created on your Mac.
+Every event also carries the app version, the macOS version, the CPU architecture (Intel or Apple silicon) and a random ID created on your Mac. That ID is not tied to you, your Apple account or your hardware.
 
-What is never sent: your images, file names, display names, your name, email or account, or anything else that identifies you. Events go to [PostHog](https://posthog.com) (US cloud) with person profiles and GeoIP lookups disabled, and the project discards IP addresses. Turning sharing off deletes the install ID, so turning it back on starts as a new, unlinked install. Debug builds and builds without an API key send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift).
+Your images, file names, display names, name and email are never sent. Events go to [PostHog](https://posthog.com) (US cloud). It is set up to keep no profile of you and to skip location lookups, and the project does not store IP addresses. Turning sharing off deletes the random ID, so anything sent after you turn it back on can't be linked to what was sent before. Debug builds, and builds without an API key such as forks, send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift).
 
 ## Requirements
 
