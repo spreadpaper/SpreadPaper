@@ -12,6 +12,8 @@
   **Free • Open Source • Native macOS App**
 
   **[See it in action at spreadpaper.app](https://spreadpaper.app/)**
+
+  If SpreadPaper puts one picture across your screens, give it a ⭐. Stars are how other Mac users with more than one monitor find it.
 </div>
 
 ---
@@ -200,6 +202,7 @@ Contributions are welcome! Feel free to:
 - [Report bugs](https://github.com/spreadpaper/SpreadPaper/issues)
 - [Request features](https://github.com/spreadpaper/SpreadPaper/issues)
 - [Share your setup](https://github.com/spreadpaper/SpreadPaper/discussions/new?category=show-and-tell)
+- Star the repo, so more people with several monitors find it
 - Submit pull requests
 
 ## License
