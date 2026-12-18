@@ -1,0 +1,35 @@
+name: Retry CI
+
+# GitHub sometimes finds no macOS runner for a job and cancels it after about
+# 15 minutes without running a single step. The required check then fails and
+# auto-merge waits forever. This re-runs such a run, up to two more attempts.
+# Runs cancelled by a newer push, and jobs that ran and failed, are left alone.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    name: Retry jobs that never got a runner
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3 }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-run when a job never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          unstarted=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '[.jobs[] | select(.conclusion == "cancelled" and ((.steps // []) | length) == 0)] | length')
+          if [ "$unstarted" -eq 0 ]; then
+            echo "Every job got a runner; a real failure is not retried."
+            exit 0
+          fi
+          echo "$unstarted job(s) never got a runner; re-running attempt $ATTEMPT."
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/rerun-failed-jobs"
