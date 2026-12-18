@@ -11,9 +11,11 @@ permissions:
   contents: read
   pull-requests: read
 
+# A newer push to a pull request replaces its older run. Runs on main always finish:
+# they save the cache pull requests build from, and merges land close together.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
