@@ -11,7 +11,7 @@
 
   **Free • Open Source • Native macOS App**
 
-  **[See it in action at spreadpaper.app](https://spreadpaper.app/)**
+  **[See it in action at spreadpaper.app](https://spreadpaper.app/?utm_source=github&utm_medium=referral&utm_campaign=readme)**
 
   If SpreadPaper puts one picture across your screens, give it a ⭐. Stars are how other Mac users with more than one monitor find it.
 </div>
