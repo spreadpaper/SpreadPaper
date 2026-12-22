@@ -3,7 +3,6 @@
 import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
-import PhosphorSwift
 
 /// Editor screen: canvas, inspector and the save and apply flow for one preset.
 struct EditorView: View {
@@ -174,7 +173,7 @@ struct EditorView: View {
 
             Button(action: backToGallery) {
                 HStack(spacing: 4) {
-                    Ph.caretLeft.regular
+                    Image(glyph: .phosphorCaretLeft)
                         .cdIcon(Color.cdTextSecondary, size: 12)
                     Text("Gallery")
                         .font(.cd(.body, .medium))
@@ -201,7 +200,7 @@ struct EditorView: View {
 
             Button(action: previewWallpaper) {
                 HStack(spacing: 5) {
-                    Ph.eye.regular
+                    Image(glyph: .phosphorEye)
                         .cdIcon(Color.cdTextPrimary, size: 13)
                     Text("Preview")
                         .font(.cd(.body, .semibold))
@@ -287,7 +286,7 @@ struct EditorView: View {
 
     private var canvasHUD: some View {
         HStack(spacing: 2) {
-            hudIconButton(icon: Ph.minus.regular, label: "Zoom out", isActive: false, isEnabled: currentImage != nil) {
+            hudIconButton(icon: Image(glyph: .phosphorMinus), label: "Zoom out", isActive: false, isEnabled: currentImage != nil) {
                 setZoom(imageScaleBinding.wrappedValue - 0.1)
             }
 
@@ -297,17 +296,17 @@ struct EditorView: View {
                 .foregroundStyle(Color.cdTextPrimary)
                 .frame(minWidth: 44)
 
-            hudIconButton(icon: Ph.plus.regular, label: "Zoom in", isActive: false, isEnabled: currentImage != nil) {
+            hudIconButton(icon: Image(glyph: .phosphorPlus), label: "Zoom in", isActive: false, isEnabled: currentImage != nil) {
                 setZoom(imageScaleBinding.wrappedValue + 0.1)
             }
 
             Rectangle().fill(Color.cdHighlightStrokeSoft).frame(width: 1, height: 16).padding(.horizontal, 4)
 
-            hudIconButton(icon: Ph.arrowsOutSimple.regular, label: "Fit to canvas", isActive: false, isEnabled: currentImage != nil) {
+            hudIconButton(icon: Image(glyph: .phosphorArrowsOutSimple), label: "Fit to canvas", isActive: false, isEnabled: currentImage != nil) {
                 fitImage()
             }
 
-            hudIconButton(icon: Ph.arrowsLeftRight.regular, label: "Flip horizontally", isActive: isFlippedBinding.wrappedValue, isEnabled: currentImage != nil) {
+            hudIconButton(icon: Image(glyph: .phosphorArrowsLeftRight), label: "Flip horizontally", isActive: isFlippedBinding.wrappedValue, isEnabled: currentImage != nil) {
                 isFlippedBinding.wrappedValue.toggle()
             }
         }
@@ -489,7 +488,7 @@ struct EditorView: View {
     private var dashedAddSlot: some View {
         Button(action: addImages) {
             HStack(spacing: 8) {
-                Ph.plus.regular
+                Image(glyph: .phosphorPlus)
                     .cdIcon(hoveringAddSlot ? Color.cdTextSecondary : Color.cdTextTertiary, size: 12)
                 Text("Add time slot")
                     .font(.cd(.callout, .medium))
@@ -1117,7 +1116,7 @@ struct NativeSelect<Value: Hashable>: View {
                     .foregroundStyle(Color.cdTextPrimary)
                     .lineLimit(1)
                 Spacer(minLength: 6)
-                Ph.caretDown.regular
+                Image(glyph: .phosphorCaretDown)
                     .cdIcon(Color.cdTextTertiary, size: 12)
             }
             .padding(.horizontal, 11)
@@ -1331,7 +1330,7 @@ struct ImageRow: View {
                     .fill(Color.cdBgPrimary)
                 RoundedRectangle(cornerRadius: 5)
                     .strokeBorder(Color.cdBorder, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-                Ph.plus.regular
+                Image(glyph: .phosphorPlus)
                     .cdIcon(Color.cdTextTertiary, size: 12)
             }
             .frame(width: 56, height: 36)

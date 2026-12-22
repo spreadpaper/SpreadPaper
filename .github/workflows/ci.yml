@@ -53,17 +53,15 @@ jobs:
         with:
           xcode-version: '^26'
 
-      # Packages and their build products come from the last run on main, so only
-      # the app and its tests compile. A pull request cannot save to main's cache.
-      - name: Cache packages and build products
+      # Build products come from the last run on main. A pull request cannot save
+      # to main's cache.
+      - name: Cache build products
         uses: actions/cache@v4
         with:
-          path: |
-            build/SourcePackages
-            build/DerivedData
-          key: xcode-${{ runner.os }}-${{ hashFiles('SpreadPaper.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}-${{ github.sha }}
+          path: build/DerivedData
+          key: derived-data-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
-            xcode-${{ runner.os }}-${{ hashFiles('SpreadPaper.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}-
+            derived-data-${{ runner.os }}-
 
       # The project signs ad hoc ("-") with no team, so tests run on a hosted runner
       # without any signing secrets. The settings below drop work a test run never
@@ -77,10 +75,6 @@ jobs:
             -scheme SpreadPaper \
             -destination 'platform=macOS' \
             -derivedDataPath build/DerivedData \
-            -clonedSourcePackagesDirPath build/SourcePackages \
-            -onlyUsePackageVersionsFromResolvedFile \
-            -skipPackagePluginValidation \
-            -skipMacroValidation \
             -enableCodeCoverage NO \
             -resultBundlePath build/TestResults.xcresult \
             COMPILER_INDEX_STORE_ENABLE=NO \

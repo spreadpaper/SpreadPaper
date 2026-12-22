@@ -1,11 +1,9 @@
 import AppKit
-import PhosphorSwift
 import SwiftUI
 import Testing
 @testable import SpreadPaper
 
 /// Issue #116: every glyph is tinted by `Image.cdIcon(_:size:)`.
-/// The scan is the guard; the render is a smoke test.
 @MainActor
 struct IconTintTests {
     /// sRGB components of a theme token.
@@ -44,18 +42,22 @@ struct IconTintTests {
         return hits
     }
 
-    @Test func noSourceTintsAGlyphThroughTheBlendModeHelper() throws {
-        let offenders = try AppSources.lines(in: AppSources.all(), containing: [".color("])
-        #expect(offenders.isEmpty, "glyphs tinted through PhosphorSwift's blend-mode helper:\n\(offenders.joined(separator: "\n"))")
-    }
-
-    @Test func aTintedGlyphDrawsInkInTheTintColour() {
-        let hits = Self.tintedPixels(
-            Ph.image.regular.cdIcon(Color.cdTextTertiary, size: 40),
-            tint: .cdTextTertiary,
-            ground: .cdBgElevated
-        )
-        #expect(hits > 200, "the tinted glyph drew \(hits) pixels in its tint")
+    @Test func everyGlyphDrawsInkInTheTintColour() {
+        let glyphs: [ImageResource] = [
+            .phosphorArrowDownBold, .phosphorArrowsLeftRight, .phosphorArrowsOutSimple,
+            .phosphorCaretDown, .phosphorCaretLeft, .phosphorEye, .phosphorFileArrowDown,
+            .phosphorGear, .phosphorImageRegular, .phosphorMagnifyingGlass, .phosphorMinus,
+            .phosphorPlus, .phosphorPlusBold,
+        ]
+        for glyph in glyphs {
+            let hits = Self.tintedPixels(
+                Image(glyph: glyph).cdIcon(Color.cdTextTertiary, size: 40),
+                tint: .cdTextTertiary,
+                ground: .cdBgElevated
+            )
+            // A minus is the least ink: a 28 by 2.5 point bar.
+            #expect(hits > 40, "\(glyph) drew \(hits) pixels in its tint")
+        }
     }
 
     @Test func anUntintedGroundDrawsNoInk() {

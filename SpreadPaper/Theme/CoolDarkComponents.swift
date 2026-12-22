@@ -5,6 +5,17 @@ import SwiftUI
 // MARK: - Icon
 
 extension Image {
+    /// A Phosphor glyph from the asset catalog, resizable and tinted by the style around it.
+    /// The catalog holds only the glyphs the app draws: the full Phosphor package
+    /// added 70 MB to the download. Copy in the SVG of a new one as `phosphor-<name>`.
+    /// Xcode drops a trailing "image" from generated names, hence `phosphor-image-regular`.
+    init(glyph: ImageResource) {
+        self = Image(glyph)
+            .renderingMode(.template)
+            .interpolation(.medium)
+            .resizable()
+    }
+
     /// Draws a glyph at a square size in one theme colour.
     /// The token reaches it through `foregroundStyle`.
     func cdIcon(_ token: Color, size: CGFloat) -> some View {

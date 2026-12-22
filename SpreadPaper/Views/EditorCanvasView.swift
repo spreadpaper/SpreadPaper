@@ -1,7 +1,6 @@
 // SpreadPaper/Views/EditorCanvasView.swift
 
 import SwiftUI
-import PhosphorSwift
 
 /// Scaled preview of the display layout with the draggable, snapping image laid over it.
 /// Doubles as the drop zone for new images.
@@ -71,7 +70,7 @@ struct EditorCanvasView: View {
                 } else {
                     // Drop zone
                     VStack(spacing: 12) {
-                        Ph.fileArrowDown.regular
+                        Image(glyph: .phosphorFileArrowDown)
                             .cdIcon(Color.cdTextTertiary, size: 32)
                         Text("Drop image here")
                             .font(.cd(.callout))

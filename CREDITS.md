@@ -46,7 +46,32 @@ The fourth (`SpreadPaper/Assets.xcassets/HeroDay4.imageset`, shown at 23:00) is 
 - Licence: [Unsplash Licence](https://unsplash.com/license) — free to use, no permission needed, attribution appreciated
 - Modifications: cropped from 4096 × 2733 to a 4096 × 954 panoramic band placed so its ridge line matches the other three, downscaled to 2400 × 559, metadata stripped and re-encoded as JPEG for the app bundle
 
+## Icons
+
+The glyphs in the app (`SpreadPaper/Assets.xcassets/phosphor-*.imageset`) are unmodified SVGs from [Phosphor Icons](https://github.com/phosphor-icons/swift), version 2.1.0, under the MIT Licence:
+
+> MIT License
+>
+> Copyright (c) 2023 Phosphor Icons
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
 ## Code
 
-- [PhosphorSwift](https://github.com/phosphor-icons/swift) — the icon set the app draws its glyphs from
 - [wallpapper](https://github.com/mczachurski/wallpapper) by Marcin Czachurski (MIT Licence) — the reverse-engineered HEIC metadata format the dynamic desktop generator follows
