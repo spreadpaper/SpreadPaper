@@ -123,7 +123,7 @@ struct GalleryCardView: View {
             } else {
                 Color.cdBgElevated
                     .overlay {
-                        Image(glyph: .phosphorImage)
+                        Image(glyph: .phosphorImageRegular)
                             .cdIcon(Color.cdTextTertiary, size: 28)
                     }
                     .accessibilityElement()

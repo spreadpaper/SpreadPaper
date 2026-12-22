@@ -8,6 +8,7 @@ extension Image {
     /// A Phosphor glyph from the asset catalog, resizable and tinted by the style around it.
     /// The catalog holds only the glyphs the app draws: the full Phosphor package
     /// added 70 MB to the download. Copy in the SVG of a new one as `phosphor-<name>`.
+    /// Xcode drops a trailing "image" from generated names, hence `phosphor-image-regular`.
     init(glyph: ImageResource) {
         self = Image(glyph)
             .renderingMode(.template)

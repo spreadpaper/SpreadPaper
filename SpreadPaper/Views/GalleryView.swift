@@ -147,7 +147,7 @@ struct GalleryView: View {
     private var thumbnailFailureBanner: some View {
         let canRetry = passGate.canStart
         return HStack(spacing: 10) {
-            Image(glyph: .phosphorImage)
+            Image(glyph: .phosphorImageRegular)
                 .cdIcon(Color.cdTextSecondary, size: 14)
             Text(GalleryLoading.failureMessage(outstandingPasses: passGate.outstanding))
                 .font(.cd(.callout))
@@ -433,7 +433,7 @@ struct GalleryView: View {
                     )
                     .shadow(color: .cdShadow, radius: 18, y: 6)
                     .frame(width: 96, height: 96)
-                Image(glyph: .phosphorImage)
+                Image(glyph: .phosphorImageRegular)
                     .cdIcon(Color.cdTextTertiary, size: 40)
             }
 

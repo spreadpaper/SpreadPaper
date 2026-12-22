@@ -199,7 +199,7 @@ struct ScheduleDetailModal: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else {
-                Image(glyph: .phosphorImage)
+                Image(glyph: .phosphorImageRegular)
                     .cdIcon(Color.cdTextTertiary, size: 16)
             }
         }

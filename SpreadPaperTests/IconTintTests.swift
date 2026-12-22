@@ -46,7 +46,7 @@ struct IconTintTests {
         let glyphs: [ImageResource] = [
             .phosphorArrowDownBold, .phosphorArrowsLeftRight, .phosphorArrowsOutSimple,
             .phosphorCaretDown, .phosphorCaretLeft, .phosphorEye, .phosphorFileArrowDown,
-            .phosphorGear, .phosphorImage, .phosphorMagnifyingGlass, .phosphorMinus,
+            .phosphorGear, .phosphorImageRegular, .phosphorMagnifyingGlass, .phosphorMinus,
             .phosphorPlus, .phosphorPlusBold,
         ]
         for glyph in glyphs {
