@@ -2,7 +2,6 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
-import PhosphorSwift
 
 /// Two-step first-launch flow: display count, then image selection that opens the editor.
 struct WizardView: View {
@@ -104,7 +103,7 @@ struct WizardView: View {
                         .frame(width: 48, height: 48)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                         .overlay {
-                            Ph.arrowDown.bold
+                            Image(glyph: .phosphorArrowDownBold)
                                 .cdIcon(Color.cdTextPrimary, size: 22)
                         }
 

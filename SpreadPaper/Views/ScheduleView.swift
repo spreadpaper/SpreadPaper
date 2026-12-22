@@ -2,7 +2,6 @@
 
 import AppKit
 import SwiftUI
-import PhosphorSwift
 
 // MARK: - Schedule Entry Text
 
@@ -200,7 +199,7 @@ struct ScheduleDetailModal: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else {
-                Ph.image.regular
+                Image(glyph: .phosphorImage)
                     .cdIcon(Color.cdTextTertiary, size: 16)
             }
         }

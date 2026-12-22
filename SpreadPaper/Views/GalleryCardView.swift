@@ -1,7 +1,6 @@
 // SpreadPaper/Views/GalleryCardView.swift
 
 import SwiftUI
-import PhosphorSwift
 
 /// Preset card: thumbnail with applied pill and hover actions, plus name and kind badge.
 struct GalleryCardView: View {
@@ -124,7 +123,7 @@ struct GalleryCardView: View {
             } else {
                 Color.cdBgElevated
                     .overlay {
-                        Ph.image.regular
+                        Image(glyph: .phosphorImage)
                             .cdIcon(Color.cdTextTertiary, size: 28)
                     }
                     .accessibilityElement()

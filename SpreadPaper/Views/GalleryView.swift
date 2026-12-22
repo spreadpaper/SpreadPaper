@@ -3,7 +3,6 @@
 import SwiftUI
 import AppKit
 import os
-import PhosphorSwift
 
 /// Thumbnail trouble goes here; the gallery banner carries only plain copy for the user.
 private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "SpreadPaper", category: "gallery")
@@ -148,7 +147,7 @@ struct GalleryView: View {
     private var thumbnailFailureBanner: some View {
         let canRetry = passGate.canStart
         return HStack(spacing: 10) {
-            Ph.image.regular
+            Image(glyph: .phosphorImage)
                 .cdIcon(Color.cdTextSecondary, size: 14)
             Text(GalleryLoading.failureMessage(outstandingPasses: passGate.outstanding))
                 .font(.cd(.callout))
@@ -212,7 +211,7 @@ struct GalleryView: View {
 
             Button(action: { navigation.showCreationModal = true }) {
                 HStack(spacing: 6) {
-                    Ph.plus.bold
+                    Image(glyph: .phosphorPlusBold)
                         .cdIcon(Color.cdTextPrimary, size: 12)
                     Text("New Wallpaper")
                         .font(.cd(.callout, .semibold))
@@ -242,7 +241,7 @@ struct GalleryView: View {
 
     private var searchField: some View {
         HStack(spacing: 6) {
-            Ph.magnifyingGlass.regular
+            Image(glyph: .phosphorMagnifyingGlass)
                 .cdIcon(Color.cdTextTertiary, size: 12)
             TextField("Search", text: $searchQuery)
                 .textFieldStyle(.plain)
@@ -323,7 +322,7 @@ struct GalleryView: View {
 
             Button(action: { openSettings() }) {
                 HStack(spacing: 8) {
-                    Ph.gear.regular
+                    Image(glyph: .phosphorGear)
                         .cdIcon(Color.cdTextSecondary, size: 13)
                     Text("Settings")
                         .font(.cd(.callout, .medium))
@@ -434,7 +433,7 @@ struct GalleryView: View {
                     )
                     .shadow(color: .cdShadow, radius: 18, y: 6)
                     .frame(width: 96, height: 96)
-                Ph.image.regular
+                Image(glyph: .phosphorImage)
                     .cdIcon(Color.cdTextTertiary, size: 40)
             }
 
@@ -451,7 +450,7 @@ struct GalleryView: View {
 
             Button(action: { navigation.showCreationModal = true }) {
                 HStack(spacing: 6) {
-                    Ph.plus.bold
+                    Image(glyph: .phosphorPlusBold)
                         .cdIcon(Color.cdTextPrimary, size: 12)
                     Text("New Wallpaper")
                         .font(.cd(.body, .semibold))
@@ -485,7 +484,7 @@ struct GalleryView: View {
                             .stroke(Color.cdBorder, lineWidth: 1)
                     )
                     .frame(width: 64, height: 64)
-                Ph.magnifyingGlass.regular
+                Image(glyph: .phosphorMagnifyingGlass)
                     .cdIcon(Color.cdTextTertiary, size: 24)
             }
 
