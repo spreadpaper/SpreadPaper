@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/spreadpaper/SpreadPaper/compare/v1.11.0...v1.11.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* shrink the download from 74 MB to about 5 MB ([#177](https://github.com/spreadpaper/SpreadPaper/issues/177)) ([b40297b](https://github.com/spreadpaper/SpreadPaper/commit/b40297b96c0317ba4018b8d5fb4f25ea5f556590))
+
 ## [1.11.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.10.1...v1.11.0) (2026-12-17)
 
 
