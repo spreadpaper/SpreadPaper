@@ -41,6 +41,20 @@ class AppSettings {
         }
     }
 
+    /// Wallpapers set on every connected display. Kept on this Mac, only to time the star banner.
+    var successfulApplies: Int {
+        didSet {
+            UserDefaults.standard.set(successfulApplies, forKey: "successfulApplies")
+        }
+    }
+
+    /// True once the user has answered the star banner either way, which retires it.
+    var hasAnsweredStarBanner: Bool {
+        didSet {
+            UserDefaults.standard.set(hasAnsweredStarBanner, forKey: "hasAnsweredStarBanner")
+        }
+    }
+
     /// Frame widths of one display, falling back to half the uniform gap on every edge.
     func bezel(for displayID: CGDirectDisplayID) -> Bezel {
         let entry = bezelWidths[String(displayID)]
@@ -66,6 +80,8 @@ class AppSettings {
         self.bezelWidths = UserDefaults.standard.dictionary(forKey: "bezelWidths") as? [String: [String: Double]] ?? [:]
         self.bezelPerDisplay = UserDefaults.standard.bool(forKey: "bezelPerDisplay")
         self.shareUsageData = UserDefaults.standard.object(forKey: "shareUsageData") as? Bool ?? true
+        self.successfulApplies = UserDefaults.standard.integer(forKey: "successfulApplies")
+        self.hasAnsweredStarBanner = UserDefaults.standard.bool(forKey: "hasAnsweredStarBanner")
 
         // Clears keys no current setting reads.
         UserDefaults.standard.removeObject(forKey: "showInMenuBar")

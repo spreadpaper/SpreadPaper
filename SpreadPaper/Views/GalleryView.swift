@@ -30,7 +30,9 @@ struct GalleryView: View {
     @State private var toastMessage: String? = nil
     @State private var isImportingLegacy: Bool = false
     @FocusState private var searchFocused: Bool
+    @State private var settings = AppSettings.shared
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openURL) private var openURL
 
     // MARK: - Derived
 
@@ -44,6 +46,18 @@ struct GalleryView: View {
         let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return byFilter }
         return byFilter.filter { $0.name.range(of: q, options: .caseInsensitive) != nil }
+    }
+
+    private var showsLegacyImportBanner: Bool {
+        manager.needsLegacyImport && !manager.hasDismissedLegacyImport
+    }
+
+    /// The star banner waits its turn: anything the user has to act on goes first.
+    private var showsStarBanner: Bool {
+        StarBanner.isDue(applies: settings.successfulApplies, isAnswered: settings.hasAnsweredStarBanner)
+            && manager.lastError == nil
+            && !showsLegacyImportBanner
+            && loadPhase != .failed
     }
 
     var body: some View {
@@ -60,7 +74,7 @@ struct GalleryView: View {
                 if let error = manager.lastError {
                     errorBanner(error)
                 }
-                if manager.needsLegacyImport && !manager.hasDismissedLegacyImport {
+                if showsLegacyImportBanner {
                     LegacyImportBanner(
                         isImporting: isImportingLegacy,
                         onImport: { runLegacyImport() },
@@ -70,6 +84,15 @@ struct GalleryView: View {
                 }
                 if loadPhase == .failed && !hasDismissedFailure {
                     thumbnailFailureBanner
+                }
+                if showsStarBanner {
+                    StarBanner(
+                        onStar: {
+                            openURL(StarBanner.repositoryURL)
+                            settings.hasAnsweredStarBanner = true
+                        },
+                        onDecline: { settings.hasAnsweredStarBanner = true }
+                    )
                 }
                 mainContent
             }

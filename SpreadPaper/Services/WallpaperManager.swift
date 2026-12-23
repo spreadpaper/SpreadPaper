@@ -503,7 +503,11 @@ class WallpaperManager {
     }
 
     /// Reports one finished apply: its kind and counts, never the images themselves.
+    /// A complete one also counts towards the gallery's star banner.
     private func trackApply(_ kind: WallpaperType, images: Int, succeeded: Set<CGDirectDisplayID>) {
+        if !succeeded.isEmpty && allDisplaysSucceeded(succeeded) {
+            AppSettings.shared.successfulApplies += 1
+        }
         Analytics.shared.track(.wallpaperApplied(
             kind: kind,
             displayCount: connectedScreens.count,
