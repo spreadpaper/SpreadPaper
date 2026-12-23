@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.11.1...v1.12.0) (2026-12-23)
+
+
+### Features
+
+* ask for a GitHub star after two wallpapers are set ([#179](https://github.com/spreadpaper/SpreadPaper/issues/179)) ([15781b5](https://github.com/spreadpaper/SpreadPaper/commit/15781b5e434a26b11d17f8d0d2ec3e600c0bd591))
+
 ## [1.11.1](https://github.com/spreadpaper/SpreadPaper/compare/v1.11.0...v1.11.1) (2026-12-22)
 
 
