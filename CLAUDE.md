@@ -49,6 +49,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Views/ScheduleView.swift** — `ScheduleDetailModal`, opened from an editor schedule row: the image it schedules, its name, and the time it starts, set from an hour menu, a minute menu and, where the locale names one, a menu for the half of the day, with the following image named in a sentence beside them. Also `ScheduleEntryText` (pure, unit-tested)
 - **Views/SaveDialog.swift** — Overlay that names a preset before Save or Save & Apply
 - **Views/SettingsView.swift** — Native Settings window with General (default display gap, plus the import row while an earlier version's wallpapers are waiting and the remove row once they are in) and Updates tabs
+- **Views/StarBanner.swift** — Gallery banner asking for a GitHub star after two wallpapers went up on every display. Either button retires it, and any other banner goes first
 - **Views/LegacyImport.swift** — Gallery banner offering to bring in wallpapers an earlier version saved, plus the folder picker both it and Settings run
 
 ### Services
@@ -73,7 +74,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Models/SavedPreset.swift** — Preset data model; `kind` derives the `WallpaperType` from `isAppearanceBased` / `isDynamic`, and decoding migrates presets written before `isAppearanceBased`
 - **Models/TimeVariant.swift** — One image in a schedule: filename, time of day, and its own offset, scale and flip. Formats times for the user's locale
 - **Models/DisplayInfo.swift** — Connected display, identified by `CGDirectDisplayID`, carrying its frame and bezel
-- **Models/AppSettings.swift** — Persisted settings: `hasCompletedWizard`, `bezelGap`, per-display `bezelWidths`, `bezelPerDisplay`
+- **Models/AppSettings.swift** — Persisted settings: `hasCompletedWizard`, `bezelGap`, per-display `bezelWidths`, `bezelPerDisplay`, `successfulApplies` and `hasAnsweredStarBanner` for the star banner
 
 ### Key Implementation Details
 
