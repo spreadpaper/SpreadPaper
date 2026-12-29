@@ -91,7 +91,7 @@ private struct GeneralSettingsTab: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: showsLegacySection ? 500 : 410)
+        .frame(height: showsLegacySection ? 590 : 500)
         .toast($toastMessage, topPadding: 16)
         .onChange(of: settings.bezelGap) { _, _ in manager.refreshScreens() }
         .onChange(of: settings.appliesToEveryDesktop) { _, isOn in
