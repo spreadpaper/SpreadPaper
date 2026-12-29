@@ -4,7 +4,19 @@ on:
   push:
     branches:
       - main
+  # Builds the DMG and ZIP for a release that went out without them, which happens
+  # when GitHub finds no runner. Pick another machine type when one is out of capacity.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release to build, such as v1.13.0"
+        type: string
+        default: ""
+      runner:
+        description: "Machine to build on (either one makes the same universal app)"
+        type: choice
+        options: [macos-26-intel, macos-26]
+        default: macos-26-intel
 
 permissions:
   contents: write
@@ -26,13 +38,15 @@ jobs:
 
   build-and-release:
     name: Build App
-    if: ${{ needs.release-please.outputs.release_created }}
+    if: ${{ needs.release-please.outputs.release_created || inputs.tag }}
     needs: [release-please]
-    runs-on: macos-26  # Apple Silicon image; ships Xcode 26.x, which builds Swift 6 against the macOS 26 SDK
+    runs-on: ${{ inputs.tag && inputs.runner || 'macos-26' }}  # Apple Silicon image; ships Xcode 26.x, which builds Swift 6 against the macOS 26 SDK
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}  # Empty on a normal release, which checks out the release commit
 
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -214,7 +228,7 @@ jobs:
           files: |
             SpreadPaper.dmg
             SpreadPaper.zip
-          tag_name: ${{ needs.release-please.outputs.tag_name }}
+          tag_name: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

@@ -2,7 +2,8 @@ name: Retry CI
 
 # GitHub sometimes finds no macOS runner for a job and cancels it after about
 # 15 minutes without running a single step. The required check then fails and
-# auto-merge waits forever, or a new release is left without a download. This re-runs such a run, up to two more attempts.
+# auto-merge waits forever, or a new release is left without a download.
+# This re-runs such a run, up to two more attempts.
 # Runs cancelled by a newer push, and jobs that ran and failed, are left alone.
 
 on:
