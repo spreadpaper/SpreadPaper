@@ -144,7 +144,9 @@ class WallpaperManager {
     /// Puts the wallpaper that was just applied on the other desktops too, if the setting is on.
     /// A preview never calls this, so trying an image out stays on the desktop in front.
     func applyToOtherDesktops() {
-        guard AppSettings.shared.appliesToEveryDesktop, let lastApplied else { return }
+        guard AppSettings.shared.appliesToEveryDesktop else { return }
+        // An apply that missed a display ends the previous run too, or it would spread the older wallpaper.
+        guard let lastApplied else { return spaceFollower.stop() }
         spaceFollower.follow(lastApplied)
     }
 
