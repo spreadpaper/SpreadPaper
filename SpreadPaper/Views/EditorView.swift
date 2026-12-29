@@ -700,14 +700,15 @@ struct EditorView: View {
         persistCurrentPreset()
         if apply {
             isApplying = true
+            let savedId = presetId ?? manager.presets.last?.id
             Task {
-                await previewApply()
+                await previewApply(renderingFor: savedId)
                 await MainActor.run {
                     isApplying = false
                     triggerApplyPulse()
                     navigation.navigateToGallery()
-                    if let pid = presetId ?? manager.presets.last?.id {
-                        manager.setActivePreset(pid)
+                    if let savedId {
+                        manager.setActivePreset(savedId)
                     }
                     manager.applyToOtherDesktops()
                 }
@@ -956,7 +957,9 @@ struct EditorView: View {
 
     /// Applies the current state through the manager call that matches the effective kind.
     /// Stamps the current preview scale on every variant first.
-    private func previewApply() async {
+    /// `savedId` is the preset the rendered files belong to. Files filed under any other
+    /// id are deleted at the next launch, while the desktop still points at them.
+    private func previewApply(renderingFor savedId: UUID? = nil) async {
         guard !loadedImages.isEmpty else { return }
 
         for i in variants.indices {
@@ -974,6 +977,7 @@ struct EditorView: View {
             guard variants.count >= 2 else { return }
             let v = variants.first ?? variants[0]
             let preset = SavedPreset(
+                id: savedId ?? presetId ?? editorSessionId,
                 name: presetName.isEmpty ? "Untitled" : presetName, imageFilename: "",
                 offsetX: v.offsetX, offsetY: v.offsetY,
                 scale: v.scale, previewScale: currentPreviewScale, isFlipped: v.isFlipped,
@@ -983,7 +987,7 @@ struct EditorView: View {
         case .appearance:
             guard loadedImages.count == 2, variants.count == 2 else { return }
             let appearancePreset = SavedPreset(
-                id: presetId ?? editorSessionId,
+                id: savedId ?? presetId ?? editorSessionId,
                 name: presetName.isEmpty ? "Untitled" : presetName,
                 imageFilename: variants[0].imageFilename,
                 offsetX: variants[0].offsetX, offsetY: variants[0].offsetY,
