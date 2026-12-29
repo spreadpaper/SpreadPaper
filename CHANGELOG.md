@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.13.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.12.0...v1.13.0) (2026-12-29)
+
+
+### Features
+
+* set the wallpaper on every desktop as you switch to it ([#182](https://github.com/spreadpaper/SpreadPaper/issues/182)) ([15a1773](https://github.com/spreadpaper/SpreadPaper/commit/15a17736029e4a3cb0ef0849aa933e3384f92949))
+
+
+### Bug Fixes
+
+* keep a new Dynamic or Light & Dark wallpaper after a relaunch ([#184](https://github.com/spreadpaper/SpreadPaper/issues/184)) ([8d70c85](https://github.com/spreadpaper/SpreadPaper/commit/8d70c85af6cee8dd27d269bb9c8637c3a077d2e6))
+
 ## [1.12.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.11.1...v1.12.0) (2026-12-23)
 
 
