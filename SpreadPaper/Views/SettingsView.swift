@@ -25,6 +25,7 @@ private struct GeneralSettingsTab: View {
     @State private var toastMessage: String? = nil
     @State private var folderPendingRemoval: URL? = nil
     @State private var isImporting: Bool = false
+    @State private var canReachEveryDesktop: Bool = SpaceFollower.isAvailable
     let manager: WallpaperManager
 
     var body: some View {
@@ -47,6 +48,17 @@ private struct GeneralSettingsTab: View {
                 Text("Displays")
             } footer: {
                 Text("Gap between adjacent displays in screen points. Per-display widths are set in the editor.")
+            }
+
+            Section {
+                Toggle("Set the wallpaper on every desktop", isOn: $settings.appliesToEveryDesktop)
+                    .disabled(!canReachEveryDesktop)
+            } header: {
+                Text("Mission Control")
+            } footer: {
+                Text(canReachEveryDesktop
+                    ? "macOS keeps a wallpaper for each desktop. With this on, a wallpaper you apply also goes on your other desktops as you switch to them, replacing the one they had. SpreadPaper stays open until every desktop has it, then quits if its window is closed."
+                    : "This version of macOS doesn't tell SpreadPaper which desktops you have. Switch to each one and apply the wallpaper there.")
             }
 
             Section {
@@ -79,9 +91,12 @@ private struct GeneralSettingsTab: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: showsLegacySection ? 370 : 280)
+        .frame(height: showsLegacySection ? 590 : 500)
         .toast($toastMessage, topPadding: 16)
         .onChange(of: settings.bezelGap) { _, _ in manager.refreshScreens() }
+        .onChange(of: settings.appliesToEveryDesktop) { _, isOn in
+            if !isOn { manager.spaceFollower.stop() }
+        }
         .onChange(of: settings.shareUsageData) { _, isOn in
             if !isOn { Analytics.shared.resetInstallID() }
         }

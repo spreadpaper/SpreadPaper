@@ -50,11 +50,14 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Views/SaveDialog.swift** — Overlay that names a preset before Save or Save & Apply
 - **Views/SettingsView.swift** — Native Settings window with General (default display gap, plus the import row while an earlier version's wallpapers are waiting and the remove row once they are in) and Updates tabs
 - **Views/StarBanner.swift** — Gallery banner asking for a GitHub star after two wallpapers went up on every display. Either button retires it, and any other banner goes first
+- **Views/SpaceRunBanner.swift** — Gallery banner counting the desktops an applied wallpaper has reached, with a Stop button, while `SpaceFollower` runs
 - **Views/LegacyImport.swift** — Gallery banner offering to bring in wallpapers an earlier version saved, plus the folder picker both it and Settings run
 
 ### Services
 
 - **Services/WallpaperManager.swift** — `@Observable` class: screen detection, preset persistence, render orchestration and wallpaper application for all three kinds. Applies are serialized behind `isApplying`
+- **Services/SpaceRun.swift** — `SpaceLayout`, the Mission Control desktops parsed from the window server's reply, and `SpaceRun`, which of them still need the wallpaper (both pure, unit-tested). `SpaceReader` makes the call, a private one looked up with `dlsym` because macOS has no public way to list Spaces; when it is missing or its reply changes shape the setting is disabled
+- **Services/SpaceFollower.swift** — Opt-in (`AppSettings.appliesToEveryDesktop`): listens for Space changes after an apply, sets the already rendered files once on each desktop, then stops and quits the app if no window is open. A preview never starts it
 - **Services/WallpaperRenderer.swift** — Pure, `nonisolated` CGContext rendering of one `RenderSpec` (a `Sendable` placement) plus PNG encoding
 - **Services/DynamicWallpaperGenerator.swift** — HEIC dynamic desktop file generation with Apple XMP metadata, time-based and appearance-based (based on wallpapper's reverse engineering)
 - **Services/ThumbnailRenderer.swift** — ImageIO downsampling for gallery thumbnails, safe off the main actor
@@ -74,7 +77,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Models/SavedPreset.swift** — Preset data model; `kind` derives the `WallpaperType` from `isAppearanceBased` / `isDynamic`, and decoding migrates presets written before `isAppearanceBased`
 - **Models/TimeVariant.swift** — One image in a schedule: filename, time of day, and its own offset, scale and flip. Formats times for the user's locale
 - **Models/DisplayInfo.swift** — Connected display, identified by `CGDirectDisplayID`, carrying its frame and bezel
-- **Models/AppSettings.swift** — Persisted settings: `hasCompletedWizard`, `bezelGap`, per-display `bezelWidths`, `bezelPerDisplay`, `successfulApplies` and `hasAnsweredStarBanner` for the star banner
+- **Models/AppSettings.swift** — Persisted settings: `hasCompletedWizard`, `bezelGap`, per-display `bezelWidths`, `bezelPerDisplay`, `appliesToEveryDesktop`, `successfulApplies` and `hasAnsweredStarBanner` for the star banner
 
 ### Key Implementation Details
 

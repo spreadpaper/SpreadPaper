@@ -709,6 +709,7 @@ struct EditorView: View {
                     if let pid = presetId ?? manager.presets.last?.id {
                         manager.setActivePreset(pid)
                     }
+                    manager.applyToOtherDesktops()
                 }
             }
         } else {
