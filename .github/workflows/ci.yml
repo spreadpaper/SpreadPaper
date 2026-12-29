@@ -1,7 +1,15 @@
 name: CI
 
 on:
+  # A pull request that touches only these files is a release-please PR. GitHub holds
+  # its runs for a person's approval, and a held run turns red when the PR merges, so
+  # it gets no run here. The release workflow dispatches CI on it instead. Any other
+  # pull request that changes only these files can be checked with workflow_dispatch.
   pull_request:
+    paths-ignore:
+      - '.release-please-manifest.json'
+      - 'CHANGELOG.md'
+      - 'SpreadPaper.xcodeproj/project.pbxproj'
   push:
     branches:
       - main  # Runs on main seed the caches every pull request restores from
@@ -41,7 +49,10 @@ jobs:
     name: Build and test
     needs: changes
     if: ${{ needs.changes.outputs.app == 'true' || github.event_name == 'workflow_dispatch' }}
-    runs-on: macos-26  # Same image as the release build, so a green PR builds the way a release will
+    # Apple silicon first, the same image as the release build. GitHub is short of
+    # those at times and cancels a job that never got one; Retry CI then re-runs it
+    # here on Intel, which builds and tests the same universal app.
+    runs-on: ${{ github.run_attempt > 1 && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 30
 
     steps:
