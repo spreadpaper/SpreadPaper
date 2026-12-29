@@ -41,6 +41,14 @@ class AppSettings {
         }
     }
 
+    /// Whether an applied wallpaper also goes on the user's other desktops as they switch to them.
+    /// Off by default: it replaces what those desktops had, and keeps the app open until they are done.
+    var appliesToEveryDesktop: Bool {
+        didSet {
+            UserDefaults.standard.set(appliesToEveryDesktop, forKey: "appliesToEveryDesktop")
+        }
+    }
+
     /// Wallpapers set on every connected display. Kept on this Mac, only to time the star banner.
     var successfulApplies: Int {
         didSet {
@@ -80,6 +88,7 @@ class AppSettings {
         self.bezelWidths = UserDefaults.standard.dictionary(forKey: "bezelWidths") as? [String: [String: Double]] ?? [:]
         self.bezelPerDisplay = UserDefaults.standard.bool(forKey: "bezelPerDisplay")
         self.shareUsageData = UserDefaults.standard.object(forKey: "shareUsageData") as? Bool ?? true
+        self.appliesToEveryDesktop = UserDefaults.standard.bool(forKey: "appliesToEveryDesktop")
         self.successfulApplies = UserDefaults.standard.integer(forKey: "successfulApplies")
         self.hasAnsweredStarBanner = UserDefaults.standard.bool(forKey: "hasAnsweredStarBanner")
 

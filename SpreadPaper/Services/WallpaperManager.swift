@@ -29,6 +29,10 @@ class WallpaperManager {
     /// True while an apply is in flight. Applies are serialized: a second call returns immediately,
     /// because overlapping renders would delete each other's freshly written files.
     private(set) var isApplying = false
+    /// Carries an applied wallpaper to the user's other desktops, when they asked for that.
+    let spaceFollower = SpaceFollower()
+    /// What the last complete apply put up. Nil after one that missed a display.
+    private var lastApplied: AppliedWallpaper?
 
     private let store: PresetStore
     private let activePresetKey = "activePresetId"
@@ -135,6 +139,13 @@ class WallpaperManager {
         } else {
             UserDefaults.standard.removeObject(forKey: activePresetKey)
         }
+    }
+
+    /// Puts the wallpaper that was just applied on the other desktops too, if the setting is on.
+    /// A preview never calls this, so trying an image out stays on the desktop in front.
+    func applyToOtherDesktops() {
+        guard AppSettings.shared.appliesToEveryDesktop, let lastApplied else { return }
+        spaceFollower.follow(lastApplied)
     }
 
     /// Refreshes the display list on every screen-parameter change until the calling task is cancelled.
@@ -346,6 +357,7 @@ class WallpaperManager {
         }
         if activePresetId == preset.id {
             setActivePreset(nil)
+            spaceFollower.stop()
         }
     }
 
@@ -445,6 +457,7 @@ class WallpaperManager {
         }
         isApplying = true
         lastError = nil
+        lastApplied = nil
         return true
     }
 
@@ -499,6 +512,13 @@ class WallpaperManager {
                 lastError = failureCopy(display.name)
             }
         }
+        lastApplied = allDisplaysSucceeded(succeeded)
+            ? AppliedWallpaper(
+                files: results.compactMapValues { try? $0.get() },
+                options: options,
+                displays: AppliedWallpaper.connectedDisplays()
+            )
+            : nil
         return succeeded
     }
 

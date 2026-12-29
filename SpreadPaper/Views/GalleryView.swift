@@ -57,6 +57,7 @@ struct GalleryView: View {
         StarBanner.isDue(applies: settings.successfulApplies, isAnswered: settings.hasAnsweredStarBanner)
             && manager.lastError == nil
             && !showsLegacyImportBanner
+            && manager.spaceFollower.run == nil
             && loadPhase != .failed
     }
 
@@ -84,6 +85,9 @@ struct GalleryView: View {
                 }
                 if loadPhase == .failed && !hasDismissedFailure {
                     thumbnailFailureBanner
+                }
+                if let run = manager.spaceFollower.run {
+                    SpaceRunBanner(run: run, onStop: { manager.spaceFollower.stop() })
                 }
                 if showsStarBanner {
                     StarBanner(
@@ -748,6 +752,7 @@ struct GalleryView: View {
                     withAnimation(.easeInOut(duration: 0.18)) {
                         manager.setActivePreset(preset.id)
                     }
+                    manager.applyToOtherDesktops()
                     applyingPresetId = nil
                     selectedPresetId = nil
                 }
@@ -770,6 +775,7 @@ struct GalleryView: View {
                     withAnimation(.easeInOut(duration: 0.18)) {
                         manager.setActivePreset(preset.id)
                     }
+                    manager.applyToOtherDesktops()
                     applyingPresetId = nil
                     selectedPresetId = nil
                 }

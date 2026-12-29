@@ -97,6 +97,8 @@ Perfect for:
 
 🧭 **First-run wizard** – Detects your displays and gets you to an image in two steps
 
+🗄️ **Every desktop** – If you use several Mission Control desktops, turn on **Set the wallpaper on every desktop** in Settings. A wallpaper you apply then goes on each one the first time you switch to it, and SpreadPaper stays open only until they all have it. Off by default
+
 ⬇️ **Update checking** – Settings shows new releases with DMG and ZIP download links
 
 🔒 **Anonymous usage stats** – Shows us which features people use, so we know what to improve. Turn it off in Settings. See [Privacy](#privacy)
