@@ -92,13 +92,29 @@ enum AppRoute: Equatable {
     case editorNew(type: WallpaperType)
 }
 
+/// Tabs of the Settings window.
+enum SettingsTab: Hashable {
+    case general
+    case updates
+}
+
 /// Route state that drives the main window; every screen change goes through here.
 @Observable
 class AppNavigation {
     var route: AppRoute = .gallery
     var showCreationModal = false
+    /// Tab the Settings window shows, set before opening it to land on the right one.
+    var settingsTab: SettingsTab = .general
     /// Image files for the next new editor, read once via `takePendingImageURLs()`.
     private var pendingImageURLs: [URL] = []
+
+    /// True while a wallpaper is being made, which a restart would throw away.
+    var isEditing: Bool {
+        switch route {
+        case .editor, .editorNew: true
+        case .wizard, .gallery: false
+        }
+    }
 
     /// Animates back to the gallery.
     func navigateToGallery() {

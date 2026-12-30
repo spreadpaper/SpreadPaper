@@ -70,14 +70,12 @@ nonisolated struct GitHubStatusError: LocalizedError, Equatable {
     }
 }
 
-/// Outcome of one check: the versions compared, where to get the release, and whether it is newer.
+/// Outcome of one check: the versions compared, where to download the newer one, and whether it is newer.
 struct UpdateInfo {
     let currentVersion: String
     let latestVersion: String
     let latestTag: String
-    let releaseUrl: String
     let dmgUrl: String?
-    let zipUrl: String?
     let publishedAt: Date?
     let isUpdateAvailable: Bool
 }
@@ -104,6 +102,13 @@ class UpdateChecker {
     var lastCheckDate: Date?
     var error: String?
     var changelog: [ChangelogEntry] = []
+    /// Newer version already in place on disk, which only a restart opens.
+    private(set) var waitingVersion: String?
+    /// True once macOS refused to open that version.
+    private(set) var isRestartBlocked = false
+    private(set) var isRestarting = false
+    /// Version this launch updated to, until the user puts the message away.
+    var completedVersion: String?
 
     private static let repoOwner = "spreadpaper"
     private static let repoName = "SpreadPaper"
@@ -113,7 +118,19 @@ class UpdateChecker {
         URL(string: "https://github.com/\(repoOwner)/\(repoName)/releases/tag/v\(version)")!
     }
 
-    private var currentVersion: String {
+    /// Time between automatic checks. The app can stay open for weeks, so launch alone is not enough.
+    private static let checkInterval: TimeInterval = 24 * 60 * 60
+    /// Shorter wait after a failed check, often a Mac that was offline.
+    private static let retryInterval: TimeInterval = 60 * 60
+
+    /// Newer release the user can get right now. A release appears on GitHub
+    /// before its files do, and until then there is nothing to update to.
+    var availableVersion: String? {
+        guard let updateInfo, updateInfo.isUpdateAvailable, updateInfo.dmgUrl != nil else { return nil }
+        return updateInfo.latestVersion
+    }
+
+    var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     }
 
@@ -155,6 +172,56 @@ class UpdateChecker {
         lastCheckDate = Date()
     }
 
+    /// Checks again when the last answer is old.
+    func checkIfDue(now: Date = Date()) async {
+        guard Self.isCheckDue(last: lastCheckDate, failed: error != nil, now: now) else { return }
+        await checkForUpdates()
+    }
+
+    /// True before the first check, a day after a good one and an hour after a failed one.
+    static func isCheckDue(last: Date?, failed: Bool, now: Date) -> Bool {
+        guard let last else { return true }
+        return now.timeIntervalSince(last) >= (failed ? retryInterval : checkInterval)
+    }
+
+    /// Notes whether a newer copy took this one's place on disk.
+    func refreshWaitingVersion() {
+        let onDisk = InstalledUpdate.version(ofAppAt: Bundle.main.bundleURL)
+        let waiting = InstalledUpdate.waiting(onDisk: onDisk, running: currentVersion)
+        guard waiting != waitingVersion else { return }
+        waitingVersion = waiting
+        isRestartBlocked = false
+    }
+
+    /// Opens the copy on disk and quits this one once the new one runs.
+    /// When macOS refuses it, this one stays open to say what to do.
+    func restart() async {
+        guard !isRestarting else { return }
+        isRestarting = true
+        defer { isRestarting = false }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        do {
+            let app = try await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration)
+            guard app.processIdentifier != ProcessInfo.processInfo.processIdentifier, !app.isTerminated else {
+                isRestartBlocked = true
+                return
+            }
+            NSApp.terminate(nil)
+        } catch {
+            logger.error("The new version did not open: \(error, privacy: .public)")
+            isRestartBlocked = true
+        }
+    }
+
+    /// Opens Privacy & Security, where the new version can be allowed, and quits.
+    /// Allowing it opens the app, which would bring this process forward if it still ran.
+    func allowBlockedVersion() {
+        let settings = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security")!
+        NSWorkspace.shared.open(settings)
+        NSApp.terminate(nil)
+    }
+
     /// Reads the changelog at the latest release tag, or from `main` without one.
     /// Best-effort: failures leave `changelog` untouched.
     func fetchChangelog() async {
@@ -187,23 +254,9 @@ class UpdateChecker {
         return latest > current
     }
 
-    /// Opens the latest release on GitHub in the browser.
-    func openReleasePage() {
-        if let urlString = updateInfo?.releaseUrl, let url = URL(string: urlString) {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
     /// Hands the release's DMG to the browser, if the release has one.
     func downloadDMG() {
         if let urlString = updateInfo?.dmgUrl, let url = URL(string: urlString) {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    /// Hands the release's ZIP to the browser, if the release has one.
-    func downloadZIP() {
-        if let urlString = updateInfo?.zipUrl, let url = URL(string: urlString) {
             NSWorkspace.shared.open(url)
         }
     }
@@ -225,21 +278,18 @@ class UpdateChecker {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// Turns a release into `updateInfo`, picking the DMG and ZIP assets by extension.
+    /// Turns a release into `updateInfo`, picking the DMG by extension.
     private func processRelease(_ release: GitHubRelease) {
         let latestVersion = Self.version(fromTag: release.tagName)
         let isUpdateAvailable = Self.isUpdateAvailable(latest: latestVersion, current: currentVersion)
 
         let dmgAsset = release.assets.first { $0.name.hasSuffix(".dmg") }
-        let zipAsset = release.assets.first { $0.name.hasSuffix(".zip") }
 
         updateInfo = UpdateInfo(
             currentVersion: currentVersion,
             latestVersion: latestVersion,
             latestTag: release.tagName,
-            releaseUrl: release.htmlUrl,
             dmgUrl: dmgAsset?.browserDownloadUrl,
-            zipUrl: zipAsset?.browserDownloadUrl,
             publishedAt: release.publishedAt,
             isUpdateAvailable: isUpdateAvailable
         )

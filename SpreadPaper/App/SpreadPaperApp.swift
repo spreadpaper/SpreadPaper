@@ -9,12 +9,19 @@ struct SpreadPaperApp: App {
     @State private var navigation = AppNavigation()
     @State private var settings = AppSettings.shared
     @State private var updateChecker = UpdateChecker.shared
-    @State private var hasCheckedForUpdates = false
 
-    /// Forces the dark appearance on every window, Settings included, and drops
-    /// online photos nobody looked at for a while. A saved wallpaper has its own copy.
+    /// Notes whether this launch follows an update, forces the dark appearance on every window,
+    /// Settings included, and drops online photos nobody looked at for a while. A saved wallpaper has its own copy.
     init() {
         NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
+        let settings = AppSettings.shared
+        let updateChecker = UpdateChecker.shared
+        updateChecker.completedVersion = InstalledUpdate.completed(
+            running: updateChecker.currentVersion,
+            lastRun: settings.lastRunVersion,
+            hasCompletedWizard: settings.hasCompletedWizard
+        )
+        settings.lastRunVersion = updateChecker.currentVersion
         Task.detached(priority: .utility) { OnlineImageCache.prune() }
     }
 
@@ -35,7 +42,7 @@ struct SpreadPaperApp: App {
                 await manager.listenForScreenChanges()
             }
             .task {
-                await checkForUpdates()
+                await watchForUpdates()
             }
             .task {
                 Analytics.shared.track(.appOpened(displayCount: manager.connectedScreens.count))
@@ -47,9 +54,14 @@ struct SpreadPaperApp: App {
             }
         }
         .windowStyle(.hiddenTitleBar)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesButton(navigation: navigation)
+            }
+        }
 
         Settings {
-            SettingsView(manager: manager)
+            SettingsView(manager: manager, navigation: navigation)
         }
     }
 
@@ -71,11 +83,33 @@ struct SpreadPaperApp: App {
         }
     }
 
-    /// Runs the update check once per launch, after a short delay so startup stays snappy.
-    private func checkForUpdates() async {
-        guard !hasCheckedForUpdates else { return }
-        hasCheckedForUpdates = true
-        try? await Task.sleep(for: .seconds(2))
-        await updateChecker.checkForUpdates()
+    /// Looks for a new release shortly after launch, and again whenever the app comes forward.
+    /// Opening a copy that was just replaced only brings this process forward, so that is
+    /// also the moment to notice the newer version on disk.
+    private func watchForUpdates() async {
+        updateChecker.refreshWaitingVersion()
+        let activations = NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification)
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            await updateChecker.checkIfDue()
+        }
+        for await _ in activations {
+            updateChecker.refreshWaitingVersion()
+            Task { await updateChecker.checkIfDue() }
+        }
+    }
+}
+
+/// App menu item that looks for a new version and shows the answer in Settings.
+private struct CheckForUpdatesButton: View {
+    let navigation: AppNavigation
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        Button("Check for Updates…") {
+            navigation.settingsTab = .updates
+            openSettings()
+            Task { await UpdateChecker.shared.checkForUpdates() }
+        }
     }
 }
