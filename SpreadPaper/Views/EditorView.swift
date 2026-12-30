@@ -27,6 +27,7 @@ struct EditorView: View {
     @State private var toastMessage: String? = nil
     @State private var settings = AppSettings.shared
 
+    @State private var showingOnlinePicker = false
     @State private var showingSaveDialog = false
     @State private var saveDialogApplyOnSave = false
     @State private var isApplying = false
@@ -90,6 +91,19 @@ struct EditorView: View {
         ZStack {
             mainLayout
 
+            if showingOnlinePicker {
+                OnlineImagePicker(
+                    canvasWidth: manager.totalCanvas.width,
+                    onCancel: { showingOnlinePicker = false },
+                    onPick: { url in
+                        showingOnlinePicker = false
+                        importImages([url])
+                    }
+                )
+                .transition(.opacity)
+                .zIndex(10)
+            }
+
             if showingSaveDialog {
                 SaveDialog(
                     initialName: presetName.isEmpty ? "Untitled" : presetName,
@@ -131,6 +145,7 @@ struct EditorView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: toastMessage)
         .animation(.easeInOut(duration: 0.18), value: showingSaveDialog)
+        .animation(.easeInOut(duration: 0.18), value: showingOnlinePicker)
         .onChange(of: selectedVariantIndex) { _, newIndex in
             if newIndex < variants.count && variants[newIndex].scale <= 0.1 {
                 fitImage()
@@ -264,6 +279,7 @@ struct EditorView: View {
                 isFlipped: isFlippedBinding,
                 manager: manager,
                 onSelectImage: addImages,
+                onSearchOnline: { showingOnlinePicker = true },
                 onDropImages: { importImages($0) },
                 currentPreviewScale: $currentPreviewScale
             )
@@ -393,8 +409,20 @@ struct EditorView: View {
 
     // MARK: - Images
 
-    @ViewBuilder
     private var imagesSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            imageRows
+
+            // The empty canvas has its own button for the first image.
+            if !loadedImages.isEmpty, loadedImages.count < maxImages {
+                Button("Find a photo online") { showingOnlinePicker = true }
+                    .buttonStyle(CoolDarkButtonStyle(size: .compact))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var imageRows: some View {
         switch wallpaperType {
         case .standard:
             InspectorField(label: "Image") {

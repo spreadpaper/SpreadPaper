@@ -10,6 +10,7 @@ struct WizardView: View {
     @State private var step = 1
     @State private var displayCount = NSScreen.screens.count
     @State private var isDropTargeted = false
+    @State private var showingOnlinePicker = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -58,6 +59,15 @@ struct WizardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.cdBgPrimary)
+        .overlay {
+            if showingOnlinePicker {
+                OnlineImagePicker(
+                    canvasWidth: NSScreen.screens.reduce(CGRect.null) { $0.union($1.frame) }.width,
+                    onCancel: { showingOnlinePicker = false },
+                    onPick: { openEditor(with: [$0]) }
+                )
+            }
+        }
     }
 
     private var welcomeStep: some View {
@@ -132,6 +142,9 @@ struct WizardView: View {
             } isTargeted: { targeted in
                 isDropTargeted = targeted
             }
+
+            Button("Find a photo online") { showingOnlinePicker = true }
+                .buttonStyle(CoolDarkButtonStyle())
 
             FindWallpaperLink()
         }
