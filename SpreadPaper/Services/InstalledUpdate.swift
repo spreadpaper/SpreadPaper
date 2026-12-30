@@ -27,6 +27,8 @@ nonisolated enum InstalledUpdate {
 
     /// The newest copy among `urls` that is newer than the running version, or nil.
     /// A copy on a mounted disk image or in the Trash is not installed, so it doesn't count.
+    /// The sandbox can read apps in Applications but not in the user's own folders, so a
+    /// newer copy there goes unnoticed.
     static func newerCopy(among urls: [URL], running: String) -> InstalledCopy? {
         urls.filter { !$0.path.hasPrefix("/Volumes/") && !$0.pathComponents.contains(".Trash") }
             .compactMap { url in version(ofAppAt: url).map { InstalledCopy(url: url, version: $0) } }
@@ -48,8 +50,10 @@ nonisolated enum InstalledUpdate {
         return isNewer(running, than: lastRun) ? running : nil
     }
 
-    /// True when Homebrew installed the app, so its own command should update it.
-    static func isFromHomebrew(folders: [URL] = homebrewFolders) -> Bool {
-        folders.contains { FileManager.default.fileExists(atPath: $0.path) }
+    /// True when Homebrew installed the running version, so its own command should update it.
+    /// It keeps a folder per installed version. One left from before the user moved to the
+    /// DMG names an older version, and those people should keep using the DMG.
+    static func isFromHomebrew(running: String, folders: [URL] = homebrewFolders) -> Bool {
+        folders.contains { FileManager.default.fileExists(atPath: $0.appending(path: running).path) }
     }
 }

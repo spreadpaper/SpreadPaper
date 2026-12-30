@@ -61,10 +61,15 @@ struct InstalledUpdateTests {
         #expect(InstalledUpdate.completed(running: "1.15.0", lastRun: nil, hasCompletedWizard: true) == "1.15.0")
     }
 
-    @Test func homebrewIsRecognisedByItsFolder() {
-        let present = FileManager.default.temporaryDirectory
-        let missing = present.appending(path: UUID().uuidString)
-        #expect(InstalledUpdate.isFromHomebrew(folders: [missing, present]))
-        #expect(!InstalledUpdate.isFromHomebrew(folders: [missing]))
+    @Test func homebrewIsRecognisedByTheRunningVersion() throws {
+        let missing = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let cask = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: cask.appending(path: "1.14.0"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: cask) }
+
+        #expect(InstalledUpdate.isFromHomebrew(running: "1.14.0", folders: [missing, cask]))
+        #expect(!InstalledUpdate.isFromHomebrew(running: "1.14.0", folders: [missing]))
+        // Installed with Homebrew once, updated with the DMG since.
+        #expect(!InstalledUpdate.isFromHomebrew(running: "1.15.0", folders: [cask]))
     }
 }

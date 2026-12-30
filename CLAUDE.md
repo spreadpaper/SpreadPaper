@@ -23,7 +23,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 
 ### App
 
-- **App/SpreadPaperApp.swift** — App entry point. ZStack with route-based main content and CreationModal overlay. Forces dark appearance, hidden title bar, wizard on first launch, `Settings` scene. Checks for updates two seconds after launch and, when the last check is a day old, whenever the app comes forward.
+- **App/SpreadPaperApp.swift** — App entry point. ZStack with route-based main content and CreationModal overlay. Forces dark appearance, hidden title bar, wizard on first launch, `Settings` scene. `AppDelegate` quits the app with its last window, unless a wallpaper is still going up or `SpaceFollower` runs, because Finder can't replace an app that is open. Checks for updates two seconds after launch and, when the last check is a day old, whenever the app comes forward.
 
 ### Theme (Cool Dark design system)
 

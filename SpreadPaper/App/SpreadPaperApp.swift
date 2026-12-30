@@ -2,9 +2,36 @@
 
 import SwiftUI
 
+/// Decides what closing the window and opening the app again do.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Set by the main window, which owns the manager and can open another one.
+    var manager: WallpaperManager?
+    var openMainWindow: (() -> Void)?
+
+    /// Quits with the last window, since Finder can't replace an app that is still open.
+    /// Stays while a wallpaper is going up or still has desktops to reach.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        guard let manager else { return true }
+        return !manager.isApplying && manager.spaceFollower.run == nil
+    }
+
+    /// Brings the window back when the app kept running without one.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard !hasVisibleWindows, !sender.windows.contains(where: \.isMiniaturized), let openMainWindow else {
+            return true
+        }
+        openMainWindow()
+        return false
+    }
+}
+
 /// Entry point: one main window routed by AppNavigation, a Settings scene, and the startup tasks.
 @main
 struct SpreadPaperApp: App {
+    private static let mainWindowID = "main"
+
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
     @State private var manager = WallpaperManager()
     @State private var navigation = AppNavigation()
     @State private var settings = AppSettings.shared
@@ -26,7 +53,7 @@ struct SpreadPaperApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.mainWindowID) {
             ZStack {
                 mainContent
 
@@ -48,6 +75,8 @@ struct SpreadPaperApp: App {
                 Analytics.shared.track(.appOpened(displayCount: manager.connectedScreens.count))
             }
             .onAppear {
+                appDelegate.manager = manager
+                appDelegate.openMainWindow = { openWindow(id: Self.mainWindowID) }
                 if !settings.hasCompletedWizard {
                     navigation.route = .wizard
                 }

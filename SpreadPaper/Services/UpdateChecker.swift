@@ -200,11 +200,12 @@ class UpdateChecker {
         if isRestartBlocked { return .blocked(version: waitingCopy.version) }
         let running = Bundle.main.bundleURL.standardizedFileURL
         guard waitingCopy.url.standardizedFileURL != running else { return .restart(version: waitingCopy.version) }
-        return .oldCopy(newVersion: waitingCopy.version, folder: running.deletingLastPathComponent().path)
+        return .oldCopy(newVersion: waitingCopy.version)
     }
 
     /// Opens the newer copy by its path, since the bundle identifier can lead back to an older
-    /// one, and quits this one once the new one runs.
+    /// one, and quits this one once the new one runs. An old copy in another folder is shown
+    /// in Finder, so the user can delete it. A copy macOS blocked comes back terminated.
     /// When macOS refuses it, this one stays open to say what to do.
     func restart() async {
         guard !isRestarting, let copy = waitingCopy else { return }
@@ -217,6 +218,9 @@ class UpdateChecker {
             guard app.processIdentifier != ProcessInfo.processInfo.processIdentifier, !app.isTerminated else {
                 isRestartBlocked = true
                 return
+            }
+            if case .oldCopy = restartNotice {
+                NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
             }
             NSApp.terminate(nil)
         } catch {

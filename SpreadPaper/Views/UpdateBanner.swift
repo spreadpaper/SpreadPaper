@@ -8,8 +8,8 @@ enum UpdateNotice: Equatable {
     case blocked(version: String)
     /// A newer copy is in place and this process is the old one.
     case restart(version: String)
-    /// An older copy in `folder` was opened while a newer one is installed.
-    case oldCopy(newVersion: String, folder: String)
+    /// An older copy was opened while a newer one is installed.
+    case oldCopy(newVersion: String)
     /// This launch is the first one after an update.
     case completed(version: String)
     /// A newer release is out.
@@ -44,7 +44,7 @@ enum UpdateNotice: Equatable {
         switch self {
         case .blocked(let version): String(localized: "macOS blocked SpreadPaper \(version)")
         case .restart(let version): String(localized: "SpreadPaper \(version) is installed")
-        case .oldCopy(let version, _): String(localized: "You opened an old copy. SpreadPaper \(version) is installed too")
+        case .oldCopy(let version): String(localized: "You opened an old copy. SpreadPaper \(version) is installed too")
         case .completed(let version): String(localized: "SpreadPaper is updated to version \(version)")
         case .available(let version): String(localized: "SpreadPaper \(version) is out")
         }
@@ -56,8 +56,8 @@ enum UpdateNotice: Equatable {
             String(localized: "It does this for apps without a paid Apple certificate. SpreadPaper quits, and in Privacy & Security you scroll down and click Open Anyway to start the new version.")
         case .restart:
             String(localized: "You're still using the old version. Restart to switch to the new one.")
-        case .oldCopy(_, let folder):
-            String(localized: "Switch to the new version, then delete the old one from \(folder) so it doesn't open again.")
+        case .oldCopy:
+            String(localized: "Switch to the new version. Finder then shows the old copy, so you can delete it and never open it by accident again.")
         case .completed:
             String(localized: "Your wallpapers and settings are all still here.")
         case .available:

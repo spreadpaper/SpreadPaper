@@ -161,7 +161,7 @@ private struct GeneralSettingsTab: View {
 private struct UpdatesSettingsTab: View {
     @State private var updateChecker = UpdateChecker.shared
     @State private var isLoadingChangelog = false
-    @State private var isFromHomebrew = InstalledUpdate.isFromHomebrew()
+    @State private var isFromHomebrew = InstalledUpdate.isFromHomebrew(running: UpdateChecker.shared.currentVersion)
     @State private var hasCopiedCommand = false
     let canRestart: Bool
 
