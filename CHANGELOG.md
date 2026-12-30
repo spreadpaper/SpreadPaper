@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.15.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.14.0...v1.15.0) (2026-12-30)
+
+
+### Features
+
+* pick a macOS wallpaper from larger previews ([#196](https://github.com/spreadpaper/SpreadPaper/issues/196)) ([30a8775](https://github.com/spreadpaper/SpreadPaper/commit/30a8775b1afa27aaedb99f095f7accf56deca94c))
+* skip the first-run setup and start without an image ([#200](https://github.com/spreadpaper/SpreadPaper/issues/200)) ([4827a85](https://github.com/spreadpaper/SpreadPaper/commit/4827a852416d1fb16fa260746886fd55ca1ddc84))
+
+
+### Bug Fixes
+
+* make updating work when SpreadPaper is open or has an older copy ([#199](https://github.com/spreadpaper/SpreadPaper/issues/199)) ([e89b87d](https://github.com/spreadpaper/SpreadPaper/commit/e89b87d7f93700dab6e9289069165915ffd073d3))
+
+
+### Miscellaneous Chores
+
+* build on Xcode 27 ([#195](https://github.com/spreadpaper/SpreadPaper/issues/195)) ([35cf7a1](https://github.com/spreadpaper/SpreadPaper/commit/35cf7a166aefe3d34e767f508c91d874d09ff171))
+
 ## [1.14.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.13.0...v1.14.0) (2026-12-30)
 
 
