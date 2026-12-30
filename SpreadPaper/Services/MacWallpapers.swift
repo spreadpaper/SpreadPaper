@@ -26,6 +26,9 @@ nonisolated enum MacWallpapers {
     /// Images that come with macOS.
     static let systemFolder = URL(filePath: "/System/Library/Desktop Pictures", directoryHint: .isDirectory)
 
+    /// Stills of the moving wallpapers that come with macOS, each in a folder of its own.
+    static let stillsFolder = systemFolder.appending(path: ".wallpapers", directoryHint: .isDirectory)
+
     /// Small previews of every wallpaper, named after the full-size image.
     static let thumbnailFolder = systemFolder.appending(path: ".thumbnails", directoryHint: .isDirectory)
 
@@ -40,7 +43,11 @@ nonisolated enum MacWallpapers {
     /// Wallpapers that can be used right now, by name. A folder that is missing
     /// or cannot be read adds nothing.
     static func available() -> [MacWallpaper] {
-        available(in: [systemFolder, downloadFolder].compactMap { $0 }, thumbnails: thumbnailFolder)
+        let stills = (try? FileManager.default.contentsOfDirectory(
+            at: stillsFolder, includingPropertiesForKeys: nil
+        )) ?? []
+        let folders = [systemFolder, downloadFolder].compactMap { $0 } + stills
+        return available(in: folders, thumbnails: thumbnailFolder)
     }
 
     /// Image files directly inside `folders`, sorted as Finder would.
