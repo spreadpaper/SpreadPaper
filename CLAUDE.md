@@ -49,6 +49,10 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Views/ScheduleView.swift** — `ScheduleDetailModal`, opened from an editor schedule row: the image it schedules, its name, and the time it starts, set from an hour menu, a minute menu and, where the locale names one, a menu for the half of the day, with the following image named in a sentence beside them. Also `ScheduleEntryText` (pure, unit-tested)
 - **Views/SaveDialog.swift** — Overlay that names a preset before Save or Save & Apply
 - **Views/SettingsView.swift** — Native Settings window with General (default display gap, plus the import row while an earlier version's wallpapers are waiting and the remove row once they are in) and Updates tabs
+- **Views/OnlineImagePicker.swift** — Overlay that searches free photos online, opened from the wizard and the editor. Photos stand in justified rows and load their thumbnail as they scroll into view
+- **Views/OnlineImagePreview.swift** — The step after a click: the photo spread over a miniature of the user's displays, its credit, arrow keys to the next one, and the button that downloads the original
+- **Views/PhotoSourceButtons.swift** — The two buttons that open those pickers, equal in width, as the wizard, the empty canvas and the inspector show them. Also `DropBadge`, the accent square that marks a drop area
+- **Views/PickerOverlay.swift** — What the two image pickers share: the large card, its heading and the picture tile that fades in and names itself under the pointer
 - **Views/MacWallpaperPicker.swift** — Overlay with Apple's wallpapers that are on this Mac, opened from the wizard and the editor
 - **Views/FindWallpaperLink.swift** — Link under the image pickers in the wizard and the empty editor, to the website's wallpaper size calculator
 - **Views/StarBanner.swift** — Gallery banner asking for a GitHub star after two wallpapers went up on every display. Either button retires it, and any other banner goes first
@@ -69,6 +73,12 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Services/DisplayLayout.swift** — `Bezel` struct and the frame spacing that pushes displays apart by the bezels between them
 - **Services/WallpaperFilenames.swift** — Names of the rendered per-display files, the display ID a name is keyed on, the tests for pre-1.7.1 legacy names, and the folders under `dynamic/` no preset claims any more
 - **Services/FilenameUtils.swift** — Stored image filenames (`UUID_original.ext`) and the display name read back out
+- **Services/ImageProvider.swift** — `ImageProvider`, the protocol an online photo source conforms to, the `OnlineImage` and `ImagePage` it returns, and `ImageProviders.all`, the list to add a new source to. The picker shows a source menu once there are two. A key in this repository is public, so a source with a secret key needs a server in between. Unsplash and Pexels both name wallpaper apps as something their API may not be used for, so ask them before adding either
+- **Services/WikimediaCommons.swift** — The Wikimedia Commons source: no key, freely licensed files only, limited to what its community marked as featured or quality images. `StartingPhotos.json` in the bundle is the hand-picked list an empty search shows, so opening the picker searches nothing. Pure request building and parsing, unit-tested
+- **Services/ImageSearch.swift** — `@Observable` results of one search: paging, retries while a source is busy, and the messages the user reads. Unit-tested against a fake source
+- **Services/OnlineImageLoader.swift** — The one `URLSession` online photos go through, with the User-Agent Wikimedia asks for. `RequestPause` holds every request back for as long as a server's `Retry-After` says
+- **Services/OnlineImageCache.swift** — Result pages (7 days), thumbnails and originals (30 days) in the caches folder, pruned at launch to 500 MB. `CachedImageProvider` puts it in front of any source
+- **Services/PhotoRows.swift** and **Services/DisplayMiniature.swift** — The layout arithmetic of the online picker (pure, unit-tested)
 - **Services/MacWallpapers.swift** — Finds Apple's wallpapers that are full-size images: the ones macOS ships and the ones it downloaded, leaving out the `.madesktop` placeholders. Pure over its folders and unit-tested
 - **Services/ImageFileFilter.swift** — Keeps only local image file URLs from a drop
 - **Services/UpdateChecker.swift** — Fetches the latest GitHub release, compares versions, parses CHANGELOG.md for the version and date of each release header, read at the release tag and falling back to `main`. Note bodies are never read, so the Updates tab lists versions and links out to GitHub. Non-2xx replies become a `GitHubStatusError` with plain UI copy
@@ -98,7 +108,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 
 ### App Sandbox
 
-Entitlements: sandbox enabled, user-selected read-write file access, read-only access to `~/Library/Application Support/com.apple.mobileAssetDesktop` (where macOS keeps downloaded wallpapers), network client (for update checking). App is not code-signed with a paid Apple Developer ID.
+Entitlements: sandbox enabled, user-selected read-write file access, read-only access to `~/Library/Application Support/com.apple.mobileAssetDesktop` (where macOS keeps downloaded wallpapers), network client (for update checking, anonymous usage events and the online photo search). App is not code-signed with a paid Apple Developer ID.
 
 A sandboxed build cannot list `~/Library/Application Support/SpreadPaper`, where unsandboxed builds kept their data: `fileExists` succeeds on it, `contentsOfDirectory` fails with `NSCocoaErrorDomain` 257. The user therefore picks that folder in an `NSOpenPanel`, which is what grants access, and `LegacyDataMigration` copies it in. Read-write is what lets the same picked folder be moved to the Trash afterwards.
 

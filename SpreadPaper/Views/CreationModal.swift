@@ -147,7 +147,7 @@ struct CreationModal: View {
 // MARK: - Backdrop blur
 
 /// In-window HUD blur behind the card.
-private struct BackdropBlur: NSViewRepresentable {
+struct BackdropBlur: NSViewRepresentable {
     /// Built once; material and state never change afterwards.
     func makeNSView(context: Context) -> NSVisualEffectView {
         let v = NSVisualEffectView()
@@ -163,7 +163,7 @@ private struct BackdropBlur: NSViewRepresentable {
 // MARK: - Close button
 
 /// Glass close button in the card's top-right corner.
-private struct CloseButton: View {
+struct CloseButton: View {
     let action: () -> Void
     @State private var hover = false
 

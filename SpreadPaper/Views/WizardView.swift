@@ -10,7 +10,13 @@ struct WizardView: View {
     @State private var step = 1
     @State private var displayCount = NSScreen.screens.count
     @State private var isDropTargeted = false
+    @State private var showingOnlinePicker = false
     @State private var showingMacWallpapers = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Width the drop zone and the buttons under it share.
+    private static let dropZoneWidth: CGFloat = 440
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,8 +34,10 @@ struct WizardView: View {
 
             if step == 1 {
                 welcomeStep
+                    .transition(stepTransition(towards: -28))
             } else {
                 pickImageStep
+                    .transition(stepTransition(towards: 28))
             }
 
             Spacer()
@@ -60,13 +68,34 @@ struct WizardView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.cdBgPrimary)
         .overlay {
+            if showingOnlinePicker {
+                OnlineImagePicker(
+                    displays: NSScreen.screens.map(\.frame),
+                    onCancel: { showingOnlinePicker = false },
+                    onPick: { openEditor(with: [$0]) }
+                )
+                .transition(.opacity)
+            }
             if showingMacWallpapers {
                 MacWallpaperPicker(
                     onCancel: { showingMacWallpapers = false },
                     onPick: { openEditor(with: [$0]) }
                 )
+                .transition(.opacity)
             }
         }
+        .animation(.easeInOut(duration: 0.18), value: showingOnlinePicker)
+        .animation(.easeInOut(duration: 0.18), value: showingMacWallpapers)
+    }
+
+    /// Slides a step to and from its own side. The old one is gone before the
+    /// new one shows, so their texts never run through each other.
+    private func stepTransition(towards x: CGFloat) -> AnyTransition {
+        let slide = AnyTransition.opacity.combined(with: .offset(x: reduceMotion ? 0 : x))
+        return .asymmetric(
+            insertion: slide.animation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.42).delay(0.12)),
+            removal: slide.animation(.easeIn(duration: 0.12))
+        )
     }
 
     private var welcomeStep: some View {
@@ -94,7 +123,7 @@ struct WizardView: View {
     }
 
     private var pickImageStep: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             Text("Choose your wallpaper images")
                 .font(.cd(.title, .bold))
                 .foregroundStyle(Color.cdTextPrimary)
@@ -108,13 +137,7 @@ struct WizardView: View {
             // Drop zone
             Button(action: pickImage) {
                 VStack(spacing: 10) {
-                    Color.cdAccent
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .overlay {
-                            Image(glyph: .phosphorArrowDownBold)
-                                .cdIcon(Color.cdTextPrimary, size: 22)
-                        }
+                    DropBadge()
 
                     Text("Drop images here")
                         .font(.cd(.body))
@@ -124,8 +147,8 @@ struct WizardView: View {
                         .font(.cd(.callout))
                         .foregroundStyle(Color.cdAccent)
                 }
-                .frame(maxWidth: 300)
-                .padding(.vertical, 28)
+                .frame(width: Self.dropZoneWidth)
+                .padding(.vertical, 36)
                 .background(
                     RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [8, 4]))
@@ -142,8 +165,12 @@ struct WizardView: View {
                 isDropTargeted = targeted
             }
 
-            Button("Use a macOS wallpaper") { showingMacWallpapers = true }
-                .buttonStyle(CoolDarkButtonStyle())
+            PhotoSourceButtons(
+                axis: .horizontal,
+                onSearchOnline: { showingOnlinePicker = true },
+                onUseMacWallpaper: { showingMacWallpapers = true }
+            )
+            .frame(width: Self.dropZoneWidth)
 
             FindWallpaperLink()
         }

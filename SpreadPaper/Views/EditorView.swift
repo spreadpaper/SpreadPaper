@@ -27,6 +27,7 @@ struct EditorView: View {
     @State private var toastMessage: String? = nil
     @State private var settings = AppSettings.shared
 
+    @State private var showingOnlinePicker = false
     @State private var showingMacWallpapers = false
     @State private var showingSaveDialog = false
     @State private var saveDialogApplyOnSave = false
@@ -91,6 +92,19 @@ struct EditorView: View {
         ZStack {
             mainLayout
 
+            if showingOnlinePicker {
+                OnlineImagePicker(
+                    displays: manager.connectedScreens.map(\.frame),
+                    onCancel: { showingOnlinePicker = false },
+                    onPick: { url in
+                        showingOnlinePicker = false
+                        importImages([url])
+                    }
+                )
+                .transition(.opacity)
+                .zIndex(10)
+            }
+
             if showingMacWallpapers {
                 MacWallpaperPicker(
                     onCancel: { showingMacWallpapers = false },
@@ -144,6 +158,7 @@ struct EditorView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: toastMessage)
         .animation(.easeInOut(duration: 0.18), value: showingSaveDialog)
+        .animation(.easeInOut(duration: 0.18), value: showingOnlinePicker)
         .animation(.easeInOut(duration: 0.18), value: showingMacWallpapers)
         .onChange(of: selectedVariantIndex) { _, newIndex in
             if newIndex < variants.count && variants[newIndex].scale <= 0.1 {
@@ -278,6 +293,7 @@ struct EditorView: View {
                 isFlipped: isFlippedBinding,
                 manager: manager,
                 onSelectImage: addImages,
+                onSearchOnline: { showingOnlinePicker = true },
                 onUseMacWallpaper: { showingMacWallpapers = true },
                 onDropImages: { importImages($0) },
                 currentPreviewScale: $currentPreviewScale
@@ -408,20 +424,22 @@ struct EditorView: View {
 
     // MARK: - Images
 
-    private var imagesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            imageRows
-
-            // The empty canvas has its own button for the first image.
-            if !loadedImages.isEmpty, loadedImages.count < maxImages {
-                Button("Use a macOS wallpaper") { showingMacWallpapers = true }
-                    .buttonStyle(CoolDarkButtonStyle(size: .compact))
-            }
+    /// Other ways to add an image, once the canvas that offers them for the first one is taken.
+    @ViewBuilder
+    private var otherSources: some View {
+        if !loadedImages.isEmpty, loadedImages.count < maxImages {
+            PhotoSourceButtons(
+                axis: .vertical,
+                size: .compact,
+                onSearchOnline: { showingOnlinePicker = true },
+                onUseMacWallpaper: { showingMacWallpapers = true }
+            )
+            .padding(.top, 6)
         }
     }
 
     @ViewBuilder
-    private var imageRows: some View {
+    private var imagesSection: some View {
         switch wallpaperType {
         case .standard:
             InspectorField(label: "Image") {
@@ -432,6 +450,7 @@ struct EditorView: View {
                 VStack(spacing: 6) {
                     appearanceImageRow(index: 0, label: "Light")
                     appearanceImageRow(index: 1, label: "Dark")
+                    otherSources
                 }
             }
         case .dynamic:
@@ -441,6 +460,7 @@ struct EditorView: View {
                         dynamicImageRow(index: idx)
                     }
                     dashedAddSlot
+                    otherSources
                 }
             } hint: {
                 if !variants.isEmpty {

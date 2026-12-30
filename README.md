@@ -83,6 +83,8 @@ Perfect for:
 
 📥 **Drag and drop** – Drop images onto the canvas or onto the first-run wizard
 
+🌄 **Free photos** – Search Wikimedia Commons without leaving the app and get photos large enough for your displays
+
 🍎 **macOS wallpapers** – No photo at hand? Spread one of the Apple wallpapers already on your Mac across your displays
 
 📏 **Bezel compensation** – With two or more displays, set each monitor's frame width so the image lines up across the gaps
@@ -165,8 +167,13 @@ SpreadPaper sends a few anonymous usage events. They tell us how many people use
 - We don't show ads or track you in other apps or on websites.
 - We don't link the data to you. There is no account, no name, no email and no IP address in it, so we couldn't tell who you are even if we wanted to.
 - We don't send your images, file names or display names.
+- We don't see what you search for when you look for a photo online.
 
-### Everything that is sent
+### When you look for a photo online
+
+**Find a photo online** connects your Mac to Wikimedia Commons. Wikimedia then gets your IP address, the app version, your search words and the photo width your displays need. Searches, thumbnails and photos you already fetched are kept on your Mac, so looking again asks Wikimedia nothing for a week. Its [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy) says what it does with them. If you never open it, SpreadPaper never contacts Wikimedia.
+
+### Every usage event that is sent
 
 | Event | When | Properties |
 |---|---|---|

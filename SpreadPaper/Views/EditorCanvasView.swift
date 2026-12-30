@@ -11,6 +11,7 @@ struct EditorCanvasView: View {
     @Binding var isFlipped: Bool
     let manager: WallpaperManager
     let onSelectImage: () -> Void
+    let onSearchOnline: () -> Void
     let onUseMacWallpaper: () -> Void
     /// Receives dropped file URLs already narrowed to images.
     let onDropImages: ([URL]) -> Void
@@ -70,17 +71,20 @@ struct EditorCanvasView: View {
                         )
                 } else {
                     // Drop zone
-                    VStack(spacing: 12) {
-                        Image(glyph: .phosphorFileArrowDown)
-                            .cdIcon(Color.cdTextTertiary, size: 32)
-                        Text("Drop image here")
-                            .font(.cd(.callout))
-                            .foregroundStyle(Color.cdTextSecondary)
-                        Button("Browse Files", action: onSelectImage)
-                            .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
-                        Button("Use a macOS wallpaper", action: onUseMacWallpaper)
-                            .buttonStyle(CoolDarkButtonStyle())
+                    VStack(spacing: 16) {
+                        VStack(spacing: 10) {
+                            DropBadge()
+                            Text("Drop image here")
+                                .font(.cd(.body))
+                                .foregroundStyle(Color.cdTextSecondary)
+                        }
+                        // Side by side where the canvas is wide enough, which one upright display is not.
+                        ViewThatFits(in: .horizontal) {
+                            sources(axis: .horizontal)
+                            sources(axis: .vertical)
+                        }
                         FindWallpaperLink()
+                            .fixedSize()
                     }
                 }
 
@@ -112,6 +116,23 @@ struct EditorCanvasView: View {
             }
         }
         .background(Color.cdCanvasBg)
+    }
+
+    /// Every way to fill the empty canvas, as one block of even width.
+    private func sources(axis: Axis) -> some View {
+        VStack(spacing: 10) {
+            Button(action: onSelectImage) {
+                Text("Browse Files")
+                    .frame(maxWidth: axis == .vertical ? .infinity : nil)
+            }
+            .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
+            PhotoSourceButtons(
+                axis: axis,
+                onSearchOnline: onSearchOnline,
+                onUseMacWallpaper: onUseMacWallpaper
+            )
+        }
+        .fixedSize()
     }
 
     /// Forwards the image files in a drop; refuses drops that carry none.
