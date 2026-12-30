@@ -10,7 +10,7 @@ struct OnlineImagePicker: View {
     let onPick: (URL) -> Void
 
     /// Everything that starts a new search when it changes.
-    private struct Request: Equatable {
+    private struct Request: Hashable {
         var query = ""
         var providerID = ImageProviders.all[0].id
     }
