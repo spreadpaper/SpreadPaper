@@ -83,7 +83,7 @@ Perfect for:
 
 📥 **Drag and drop** – Drop images onto the canvas or onto the first-run wizard
 
-🍎 **macOS wallpapers** – No photo at hand? Spread one of the Apple wallpapers already on your Mac across your displays
+🍎 **macOS wallpapers** – No photo at hand? Spread one of the Apple wallpapers already on your Mac across your displays, including Tahoe and a still of any moving landscape you downloaded
 
 📏 **Bezel compensation** – With two or more displays, set each monitor's frame width so the image lines up across the gaps
 
