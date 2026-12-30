@@ -107,7 +107,7 @@ Perfect for:
 
 ## 📥 Download & Installation
 
-**[Download the latest version](https://github.com/spreadpaper/SpreadPaper/releases/latest)**
+**[Download SpreadPaper.dmg](https://github.com/spreadpaper/SpreadPaper/releases/latest/download/SpreadPaper.dmg)** (always the latest version)
 
 **Or install with [Homebrew](https://brew.sh):**
 
@@ -119,7 +119,7 @@ brew install --cask spreadpaper/tap/spreadpaper
 
 Because SpreadPaper is a free, open-source project and not signed with a paid Apple Developer ID ($99/year), macOS Gatekeeper will flag it on the first launch. **This is normal behavior for FOSS apps.**
 
-1. **Download** the `SpreadPaper.dmg` (or `.zip`) from the Releases page.
+1. **Download** `SpreadPaper.dmg` with the link above.
 2. **Open** the DMG and drag **SpreadPaper** to your **Applications** folder.
 3. **Let macOS know the app is safe**, either way round:
    - **In System Settings.** Open SpreadPaper. macOS says it cannot verify the app is free of malware, and the dialog offers only **Done** and **Move to Trash**, so click **Done**. Go to **System Settings > Privacy & Security**, scroll to the bottom, and next to the line saying SpreadPaper was blocked click **Open Anyway**, then confirm with **Open**.

@@ -4,8 +4,8 @@ on:
   push:
     branches:
       - main
-  # Builds the DMG and ZIP for a release that went out without them, which happens
-  # when GitHub finds no runner. Pick another machine type when one is out of capacity.
+  # Builds and publishes a release that is still a draft, which happens when GitHub
+  # finds no runner. Pick another machine type when one is out of capacity.
   workflow_dispatch:
     inputs:
       tag:
@@ -242,16 +242,38 @@ jobs:
           rm -f "$RUNNER_TEMP/notary.p8"
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
 
-      # 6. Upload Artifacts
-      - name: Upload to Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            SpreadPaper.dmg
-            SpreadPaper.zip
-          tag_name: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+      # 6. Attach the files, then publish
+      # release-please leaves the release as a draft. Published without its files it shows
+      # only GitHub's source code archives, and the app announces a version nobody can get.
+      - name: Attach files and publish
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" SpreadPaper.dmg SpreadPaper.zip --clobber
+          gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/changes.md"
+          if ! grep -q '^## Install or update' "$RUNNER_TEMP/changes.md"; then
+            sed "s|{TAG}|$TAG|g" > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## Install or update
+
+          1. **[Download SpreadPaper.dmg](https://github.com/spreadpaper/SpreadPaper/releases/download/{TAG}/SpreadPaper.dmg)**.
+          2. Updating? Quit SpreadPaper with ⌘Q first, because Finder can't replace an app that is open.
+          3. Open the DMG and drag SpreadPaper into Applications. When you update, choose **Replace**. Your wallpapers and settings stay.
+          4. Open SpreadPaper from Applications. macOS asks you to allow every new version once: [how to allow it](https://spreadpaper.app/help/).
+
+          Installed with Homebrew? Run `brew update && brew upgrade --cask spreadpaper/tap/spreadpaper`.
+
+          The "Source code" files below are for developers and don't contain the app.
+
+          NOTES
+            cat "$RUNNER_TEMP/changes.md" >> "$RUNNER_TEMP/notes.md"
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true" ]; then
+            gh release edit "$TAG" --draft=false
+          fi
 
       # 7. Point the Homebrew tap at this release. A GitHub App installed on
       # spreadpaper/homebrew-tap only (Actions: read and write) mints a short-lived token.
