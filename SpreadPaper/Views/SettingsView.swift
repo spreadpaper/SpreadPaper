@@ -5,13 +5,16 @@ import SwiftUI
 /// Native macOS Settings window with a General and an Updates tab.
 struct SettingsView: View {
     let manager: WallpaperManager
+    @Bindable var navigation: AppNavigation
 
     var body: some View {
-        TabView {
+        TabView(selection: $navigation.settingsTab) {
             GeneralSettingsTab(manager: manager)
                 .tabItem { Label("General", systemImage: "gearshape") }
-            UpdatesSettingsTab()
+                .tag(SettingsTab.general)
+            UpdatesSettingsTab(canRestart: !navigation.isEditing && !manager.isApplying)
                 .tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
+                .tag(SettingsTab.updates)
         }
         .frame(width: 480)
     }
@@ -154,10 +157,16 @@ private struct GeneralSettingsTab: View {
 
 // MARK: - Updates
 
-/// Update status, downloads and release note links.
+/// Update status, the steps to a new version and release note links.
 private struct UpdatesSettingsTab: View {
     @State private var updateChecker = UpdateChecker.shared
     @State private var isLoadingChangelog = false
+    @State private var isFromHomebrew = InstalledUpdate.isFromHomebrew(running: UpdateChecker.shared.currentVersion)
+    @State private var hasCopiedCommand = false
+    let canRestart: Bool
+
+    private static let unsavedMessage = String(localized: "Save the wallpaper you're working on and go back to the gallery first, or you lose your changes.")
+    private static let homebrewCommand = "brew update && brew upgrade --cask spreadpaper/tap/spreadpaper"
 
     private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     private let maxReleaseNotes = 6
@@ -186,15 +195,13 @@ private struct UpdatesSettingsTab: View {
                 }
             }
 
-            if let info = updateChecker.updateInfo, info.isUpdateAvailable {
-                Section("Update to v\(info.latestVersion)") {
-                    if info.dmgUrl != nil {
-                        Button("Download DMG") { updateChecker.downloadDMG() }
-                    }
-                    if info.zipUrl != nil {
-                        Button("Download ZIP") { updateChecker.downloadZIP() }
-                    }
-                    Button("View on GitHub") { updateChecker.openReleasePage() }
+            if let notice = updateChecker.restartNotice {
+                restartSection(notice)
+            } else if let version = updateChecker.availableVersion {
+                if isFromHomebrew {
+                    homebrewSection(version: version)
+                } else {
+                    downloadSection(version: version)
                 }
             }
 
@@ -210,7 +217,7 @@ private struct UpdatesSettingsTab: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: updateChecker.updateInfo?.isUpdateAvailable == true ? 600 : 520)
+        .frame(height: hasUpdateSection ? 640 : 520)
         .task {
             if updateChecker.updateInfo == nil && !updateChecker.isChecking {
                 await updateChecker.checkForUpdates()
@@ -223,8 +230,69 @@ private struct UpdatesSettingsTab: View {
         }
     }
 
+    private var hasUpdateSection: Bool {
+        updateChecker.waitingCopy != nil || updateChecker.availableVersion != nil
+    }
+
+    /// Finishes an update whose files are already in place.
+    private func restartSection(_ notice: UpdateNotice) -> some View {
+        Section {
+            LabeledContent(notice.title) {
+                Button(notice.actionTitle) {
+                    if updateChecker.isRestartBlocked {
+                        updateChecker.allowBlockedVersion()
+                    } else {
+                        Task { await updateChecker.restart() }
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!canRestart || updateChecker.isRestarting)
+            }
+        } footer: {
+            Text(canRestart ? notice.message : Self.unsavedMessage)
+        }
+    }
+
+    /// The way to a new version for everyone who downloaded the app.
+    private func downloadSection(version: String) -> some View {
+        Section {
+            LabeledContent("1. Download the new version") {
+                Button("Download and Quit") {
+                    if updateChecker.downloadDMG() { NSApp.terminate(nil) }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!canRestart)
+            }
+            Text("2. Open the download, drag SpreadPaper onto Applications and choose Replace.")
+            Text("3. Open SpreadPaper from Applications. macOS blocks each new version once: click Done, then Open Anyway at the bottom of System Settings > Privacy & Security.")
+        } header: {
+            Text("Update to \(version)")
+        } footer: {
+            Text(canRestart ? String(localized: "SpreadPaper quits because macOS can't replace an app that is open. Your wallpaper stays on your displays.") : Self.unsavedMessage)
+        }
+    }
+
+    /// The way to a new version for Homebrew users, whose copy Homebrew keeps track of.
+    private func homebrewSection(version: String) -> some View {
+        Section("Update to \(version)") {
+            LabeledContent("1. Run this in Terminal") {
+                Button(hasCopiedCommand ? "Copied" : "Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(Self.homebrewCommand, forType: .string)
+                    hasCopiedCommand = true
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            Text(Self.homebrewCommand)
+                .font(.system(.callout, design: .monospaced))
+                .textSelection(.enabled)
+            Text("2. Come back here and click Restart Now.")
+        }
+    }
+
     /// Update state as a short label for the Status row.
     private var statusText: String {
+        if let waiting = updateChecker.waitingCopy { return "Restart to use v\(waiting.version)" }
         guard let info = updateChecker.updateInfo else { return "Not checked" }
         return info.isUpdateAvailable ? "Update available (v\(info.latestVersion))" : "Up to date"
     }

@@ -63,6 +63,21 @@ class AppSettings {
         }
     }
 
+    /// Version that ran last, which is how the next launch knows it was updated.
+    var lastRunVersion: String? {
+        didSet {
+            UserDefaults.standard.set(lastRunVersion, forKey: "lastRunVersion")
+        }
+    }
+
+    /// Update the user put off with "Later", and when they did.
+    var snoozedUpdate: (version: String, date: Date)? {
+        didSet {
+            UserDefaults.standard.set(snoozedUpdate?.version, forKey: "snoozedUpdateVersion")
+            UserDefaults.standard.set(snoozedUpdate?.date, forKey: "snoozedUpdateDate")
+        }
+    }
+
     /// Frame widths of one display, falling back to half the uniform gap on every edge.
     func bezel(for displayID: CGDirectDisplayID) -> Bezel {
         let entry = bezelWidths[String(displayID)]
@@ -91,6 +106,11 @@ class AppSettings {
         self.appliesToEveryDesktop = UserDefaults.standard.bool(forKey: "appliesToEveryDesktop")
         self.successfulApplies = UserDefaults.standard.integer(forKey: "successfulApplies")
         self.hasAnsweredStarBanner = UserDefaults.standard.bool(forKey: "hasAnsweredStarBanner")
+        self.lastRunVersion = UserDefaults.standard.string(forKey: "lastRunVersion")
+        if let version = UserDefaults.standard.string(forKey: "snoozedUpdateVersion"),
+           let date = UserDefaults.standard.object(forKey: "snoozedUpdateDate") as? Date {
+            self.snoozedUpdate = (version, date)
+        }
 
         // Clears keys no current setting reads.
         UserDefaults.standard.removeObject(forKey: "showInMenuBar")

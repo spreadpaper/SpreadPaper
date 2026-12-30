@@ -9,7 +9,10 @@ import os
 /// so it is safe in a public repository.
 nonisolated enum AnalyticsConfig {
     static let apiKey = "phc_wV23L7Jrh5nEWjVoNA67CJEmTBgA7faiABC2VaZHNSw3"
-    static let host = URL(string: "https://us.i.posthog.com")!
+    /// SpreadPaper's own site, which passes events on to PostHog, so a firewall asks about
+    /// a domain the user knows. Installed copies keep calling this address, and the website
+    /// repository has a test that keeps it answering.
+    static let endpoint = URL(string: "https://spreadpaper.app/ingest/i/v0/e/")!
 }
 
 /// The few things SpreadPaper reports. Nothing here names a file, an image, a display
@@ -162,7 +165,7 @@ final class Analytics {
             timestamp: Date()
         )
         guard let data = try? JSONSerialization.data(withJSONObject: body) else { return }
-        var request = URLRequest(url: AnalyticsConfig.host.appending(path: "i/v0/e/"))
+        var request = URLRequest(url: AnalyticsConfig.endpoint)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data

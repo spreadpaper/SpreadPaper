@@ -23,7 +23,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 
 ### App
 
-- **App/SpreadPaperApp.swift** — App entry point. ZStack with route-based main content and CreationModal overlay. Forces dark appearance, hidden title bar, wizard on first launch, `Settings` scene. Checks for updates two seconds after launch.
+- **App/SpreadPaperApp.swift** — App entry point. ZStack with route-based main content and CreationModal overlay. Forces dark appearance, hidden title bar, wizard on first launch, `Settings` scene. `AppDelegate` quits the app with its last window, unless a wallpaper is still going up or `SpaceFollower` runs, because Finder can't replace an app that is open. Checks for updates two seconds after launch and, when the last check is a day old, whenever the app comes forward.
 
 ### Theme (Cool Dark design system)
 
@@ -38,7 +38,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 
 ### Views
 
-- **Views/WizardView.swift** — 2-step first-run wizard: display count, then an image picker that also accepts drops. One image opens a static editor, several open a dynamic one
+- **Views/WizardView.swift** — 2-step first-run wizard: display count, then an image picker that also accepts drops. One image opens a static editor, several open a dynamic one. "Skip for now" on either step opens the gallery.
 - **Views/GalleryView.swift** — Home screen: sidebar filters, search, preset grid, error banner, New Wallpaper button, rename alert and delete confirmation
 - **Views/GalleryCardView.swift** — Preset card with thumbnail, type badge and a Rename / Duplicate / Show in Finder / Delete menu
 - **Views/CreationModal.swift** — Overlay modal picking the wallpaper type (Static / Light & Dark / Dynamic) before a new preset, with an animated monitor hero, a photo credit, a time readout for the Dynamic schedule and arrow-key navigation
@@ -56,6 +56,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Views/MacWallpaperPicker.swift** — Overlay with Apple's wallpapers that are on this Mac, opened from the wizard and the editor
 - **Views/FindWallpaperLink.swift** — Link under the image pickers in the wizard and the empty editor, to the website's wallpaper size calculator
 - **Views/StarBanner.swift** — Gallery banner asking for a GitHub star after two wallpapers went up on every display. Either button retires it, and any other banner goes first
+- **Views/UpdateBanner.swift** — `UpdateNotice` (pure, unit-tested), which picks the one update message the gallery shows: macOS blocked the new copy, restart into it, an old copy was opened, updated, or a new version is out. "Later" hides the last one for three days; the sidebar button stays
 - **Views/SpaceRunBanner.swift** — Gallery banner counting the desktops an applied wallpaper has reached, with a Stop button, while `SpaceFollower` runs
 - **Views/LegacyImport.swift** — Gallery banner offering to bring in wallpapers an earlier version saved, plus the folder picker both it and Settings run
 
@@ -82,6 +83,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Services/MacWallpapers.swift** — Finds Apple's wallpapers that are full-size images: the ones macOS ships and the ones it downloaded, leaving out the `.madesktop` placeholders. Pure over its folders and unit-tested
 - **Services/ImageFileFilter.swift** — Keeps only local image file URLs from a drop
 - **Services/UpdateChecker.swift** — Fetches the latest GitHub release, compares versions, parses CHANGELOG.md for the version and date of each release header, read at the release tag and falling back to `main`. Note bodies are never read, so the Updates tab lists versions and links out to GitHub. Non-2xx replies become a `GitHubStatusError` with plain UI copy
+- **Services/InstalledUpdate.swift** — Finds a newer copy of the app on this Mac than the one running: Homebrew replaces the app while it is open, and Spotlight or Siri can open an old copy left in another folder. `UpdateChecker.restart()` opens the newer one by path and quits. Finder refuses to replace an app that is open, which is why the download button quits too. Also tells an update from a fresh install, and spots a Homebrew install. Pure and unit-tested
 - **Services/SemanticVersion.swift** — semver 2.0 parsing and ordering; unparseable versions never report an update
 - **Services/NSImage+PixelSize.swift** — True pixel size of an `NSImage`, not its point size
 
@@ -116,6 +118,7 @@ A sandboxed build cannot list `~/Library/Application Support/SpreadPaper`, where
 
 Automated via GitHub Actions with `release-please`:
 - Pushes to `main` trigger release-please to create/update release PRs
+- release-please creates the release as a draft (`draft` plus `force-tag-creation`, so the tag exists for the next changelog). `release.yml` publishes it once the DMG and ZIP are attached and puts the install steps above the changes. A release stuck as a draft is built by running that workflow by hand with its tag
 - On release, the app is archived with `xcodebuild` and distributed as both DMG and ZIP. With the Developer ID secrets set (`DEVELOPER_ID_P12_BASE64`, `DEVELOPER_ID_P12_PASSWORD`, `APPLE_API_KEY_P8_BASE64`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`) it is signed with the hardened runtime, notarized and stapled, app and DMG both; without them it falls back to an ad-hoc signature
 - Version is sourced from `.release-please-manifest.json` and synced into the Xcode project's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`
 

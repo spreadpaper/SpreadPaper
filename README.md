@@ -103,13 +103,13 @@ Perfect for:
 
 🗄️ **Every desktop** – If you use several Mission Control desktops, turn on **Set the wallpaper on every desktop** in Settings. A wallpaper you apply then goes on each one the first time you switch to it, and SpreadPaper stays open only until they all have it. Off by default
 
-⬇️ **Update checking** – Settings shows new releases with DMG and ZIP download links
+⬇️ **Updates** – SpreadPaper tells you when a new version is out, walks you through installing it and restarts into it
 
 🔒 **Anonymous usage stats** – Shows us which features people use, so we know what to improve. Turn it off in Settings. See [Privacy](#privacy)
 
 ## 📥 Download & Installation
 
-**[Download the latest version](https://github.com/spreadpaper/SpreadPaper/releases/latest)**
+**[Download SpreadPaper.dmg](https://github.com/spreadpaper/SpreadPaper/releases/latest/download/SpreadPaper.dmg)** (always the latest version)
 
 **Or install with [Homebrew](https://brew.sh):**
 
@@ -121,7 +121,7 @@ brew install --cask spreadpaper/tap/spreadpaper
 
 Because SpreadPaper is a free, open-source project and not signed with a paid Apple Developer ID ($99/year), macOS Gatekeeper will flag it on the first launch. **This is normal behavior for FOSS apps.**
 
-1. **Download** the `SpreadPaper.dmg` (or `.zip`) from the Releases page.
+1. **Download** `SpreadPaper.dmg` with the link above.
 2. **Open** the DMG and drag **SpreadPaper** to your **Applications** folder.
 3. **Let macOS know the app is safe**, either way round:
    - **In System Settings.** Open SpreadPaper. macOS says it cannot verify the app is free of malware, and the dialog offers only **Done** and **Move to Trash**, so click **Done**. Go to **System Settings > Privacy & Security**, scroll to the bottom, and next to the line saying SpreadPaper was blocked click **Open Anyway**, then confirm with **Open**.
@@ -131,13 +131,15 @@ Because SpreadPaper is a free, open-source project and not signed with a paid Ap
      ```
 4. **Launch SpreadPaper** normally.
 
-*You only need to do this once. Future launches will work normally.*
+*You only need to do this once per version. Future launches will work normally.*
+
+**Updating by hand?** Quit SpreadPaper (⌘Q) before you replace it. Finder can't replace an app that is still open, and up to version 1.14 closing the window leaves it running. If you still see the old version afterwards, there is an older copy in another folder: open SpreadPaper from Applications and delete the other one.
 
 > On macOS 15 Sequoia and later, Control-clicking the app and choosing **Open** no longer gets past this warning. Apple removed that shortcut, so use one of the two routes above.
 
 ## How to Use
 
-1. **First launch** opens a wizard that counts your displays. Drop images on it, browse for them or pick a macOS wallpaper, and it takes you straight to the editor.
+1. **First launch** opens a wizard that counts your displays. Drop images on it, browse for them or pick a macOS wallpaper, and it takes you straight to the editor. No image at hand? Choose **Skip for now** and create a wallpaper later.
 2. **Later launches** open the gallery. Click **New Wallpaper** (⌘N) and pick Static, Light & Dark or Dynamic.
 3. **Position your image** by dragging it on the canvas, and zoom, fit or flip it from the HUD floating over the bottom of the canvas.
 4. **Set the times** on a Dynamic wallpaper by clicking a schedule row in the inspector and choosing when that image starts.
@@ -182,7 +184,7 @@ SpreadPaper sends a few anonymous usage events. They tell us how many people use
 
 Every event also carries the app version, the macOS version, the CPU architecture (Intel or Apple silicon) and a random ID created on your Mac. That ID is not tied to you, your Apple account or your hardware.
 
-Events go to [PostHog](https://posthog.com) (US cloud). It is set up to keep no profile of you and to skip location lookups, and the project does not store IP addresses. Turning sharing off deletes the random ID, so anything sent after you turn it back on can't be linked to what was sent before. Debug builds, and builds without an API key such as forks, send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift), so you can check all of this yourself.
+Events go to [PostHog](https://posthog.com) (US cloud). Version 1.15.0 and older send them straight to `us.i.posthog.com`. Newer versions send them to `spreadpaper.app`, which passes them on to PostHog, so a firewall on your Mac asks about an address you recognize. Block the address your version uses and nothing is sent; the app works the same without it. PostHog is set up to keep no profile of you and to skip location lookups, and the project does not store IP addresses. Turning sharing off deletes the random ID, so anything sent after you turn it back on can't be linked to what was sent before. Debug builds, and builds without an API key such as forks, send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift), so you can check all of this yourself.
 
 ## Requirements
 
