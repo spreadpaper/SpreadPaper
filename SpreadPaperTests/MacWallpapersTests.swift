@@ -37,6 +37,17 @@ struct MacWallpapersTests {
         #expect(found.last?.thumbnailURL == found.last?.url)
     }
 
+    @Test func onlyTheStillNamedAfterItsFolderIsOffered() throws {
+        let stills = try folder([])
+        let horizon = stills.appending(path: "Sonoma Horizon", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: horizon, withIntermediateDirectories: true)
+        for name in ["Sonoma Horizon.heic", "Sonoma Horizon Thumbnail.png", "Sonoma Horizon Thumbnail@2x.png"] {
+            try Data().write(to: horizon.appending(path: name))
+        }
+        let found = MacWallpapers.available(in: [], stills: stills, thumbnails: try folder([]))
+        #expect(found.map(\.name) == ["Sonoma Horizon"])
+    }
+
     @Test func aMissingFolderAddsNothing() throws {
         let gone = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         #expect(MacWallpapers.available(in: [gone], thumbnails: gone).isEmpty)

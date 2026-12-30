@@ -43,30 +43,42 @@ nonisolated enum MacWallpapers {
     /// Wallpapers that can be used right now, by name. A folder that is missing
     /// or cannot be read adds nothing.
     static func available() -> [MacWallpaper] {
-        let stills = (try? FileManager.default.contentsOfDirectory(
-            at: stillsFolder, includingPropertiesForKeys: nil
-        )) ?? []
-        let folders = [systemFolder, downloadFolder].compactMap { $0 } + stills
-        return available(in: folders, thumbnails: thumbnailFolder)
+        available(
+            in: [systemFolder, downloadFolder].compactMap { $0 },
+            stills: stillsFolder,
+            thumbnails: thumbnailFolder
+        )
     }
 
-    /// Image files directly inside `folders`, sorted as Finder would.
-    /// When two folders hold the same name, the first folder wins.
-    static func available(in folders: [URL], thumbnails: URL) -> [MacWallpaper] {
-        var found: [String: MacWallpaper] = [:]
-        for folder in folders {
-            let files = (try? FileManager.default.contentsOfDirectory(
-                at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
-            )) ?? []
-            for file in files where isImage(file) {
-                let name = file.deletingPathExtension().lastPathComponent
-                guard found[name] == nil else { continue }
-                let thumbnail = thumbnails.appending(path: file.lastPathComponent)
-                let hasThumbnail = FileManager.default.fileExists(atPath: thumbnail.path)
-                found[name] = MacWallpaper(name: name, url: file, thumbnailURL: hasThumbnail ? thumbnail : file)
+    /// Image files directly inside `folders`, plus the one in each folder of `stills`
+    /// that shares its folder's name: the others there are small previews.
+    /// Sorted as Finder would. When a name turns up twice, the first one wins.
+    static func available(in folders: [URL], stills: URL? = nil, thumbnails: URL) -> [MacWallpaper] {
+        var files = folders.flatMap(contents(of:))
+        if let stills {
+            files += contents(of: stills).flatMap { folder in
+                contents(of: folder).filter {
+                    $0.deletingPathExtension().lastPathComponent == folder.lastPathComponent
+                }
             }
         }
+
+        var found: [String: MacWallpaper] = [:]
+        for file in files where isImage(file) {
+            let name = file.deletingPathExtension().lastPathComponent
+            guard found[name] == nil else { continue }
+            let thumbnail = thumbnails.appending(path: file.lastPathComponent)
+            let hasThumbnail = FileManager.default.fileExists(atPath: thumbnail.path)
+            found[name] = MacWallpaper(name: name, url: file, thumbnailURL: hasThumbnail ? thumbnail : file)
+        }
         return found.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// What is directly inside a folder, or nothing when it cannot be read.
+    private static func contents(of folder: URL) -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
+        )) ?? []
     }
 
     /// True for a file whose extension names an image. The placeholders do not.
