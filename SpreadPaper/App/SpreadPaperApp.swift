@@ -41,8 +41,14 @@ struct SpreadPaperApp: App {
                 Analytics.shared.track(.appOpened(displayCount: manager.connectedScreens.count))
             }
             .onAppear {
-                if !settings.hasCompletedWizard {
+                if AppNavigation.needsWizard(
+                    hasCompletedWizard: settings.hasCompletedWizard,
+                    hasPresets: !manager.presets.isEmpty,
+                    hasLibraryToImport: manager.needsLegacyImport
+                ) {
                     navigation.route = .wizard
+                } else if !settings.hasCompletedWizard {
+                    settings.hasCompletedWizard = true
                 }
             }
         }

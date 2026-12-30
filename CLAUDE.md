@@ -38,7 +38,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 
 ### Views
 
-- **Views/WizardView.swift** — 2-step first-run wizard: display count, then an image picker that also accepts drops. One image opens a static editor, several open a dynamic one
+- **Views/WizardView.swift** — 2-step first-run wizard: display count, then an image picker that also accepts drops. One image opens a static editor, several open a dynamic one. "Skip for now" on either step opens the gallery. `AppNavigation.needsWizard` (pure, unit-tested) decides which launch shows it
 - **Views/GalleryView.swift** — Home screen: sidebar filters, search, preset grid, error banner, New Wallpaper button, rename alert and delete confirmation
 - **Views/GalleryCardView.swift** — Preset card with thumbnail, type badge and a Rename / Duplicate / Show in Finder / Delete menu
 - **Views/CreationModal.swift** — Overlay modal picking the wallpaper type (Static / Light & Dark / Dynamic) before a new preset, with an animated monitor hero, a photo credit, a time readout for the Dynamic schedule and arrow-key navigation

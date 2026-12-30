@@ -4,6 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Two-step first-launch flow: display count, then image selection that opens the editor.
+/// Either step can be skipped, which opens the gallery instead.
 struct WizardView: View {
     @Bindable var navigation: AppNavigation
     @State private var settings = AppSettings.shared
@@ -55,11 +56,21 @@ struct WizardView: View {
 
                 Spacer()
 
+                Button(action: skip) {
+                    Text("Skip for now")
+                        .font(.cd(.subheadline))
+                        .foregroundStyle(Color.cdTextTertiary)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Start without a wallpaper. You can create one whenever you like.")
+
                 if step == 1 {
                     Button("Continue") {
                         withAnimation { step = 2 }
                     }
                     .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
+                    .padding(.leading, 12)
                 }
             }
             .padding(.horizontal, 32)
@@ -192,6 +203,13 @@ struct WizardView: View {
         guard !images.isEmpty else { return false }
         openEditor(with: images)
         return true
+    }
+
+    /// Leaves the wizard for the gallery, for good. Not reported as a finished
+    /// wizard, since no image was picked.
+    private func skip() {
+        settings.hasCompletedWizard = true
+        navigation.navigateToGallery()
     }
 
     /// Finishes the wizard and hands the images to a new editor.
