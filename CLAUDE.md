@@ -118,6 +118,7 @@ A sandboxed build cannot list `~/Library/Application Support/SpreadPaper`, where
 
 Automated via GitHub Actions with `release-please`:
 - Pushes to `main` trigger release-please to create/update release PRs
+- release-please creates the release as a draft (`draft` plus `force-tag-creation`, so the tag exists for the next changelog). `release.yml` publishes it once the DMG and ZIP are attached and puts the install steps above the changes. A release stuck as a draft is built by running that workflow by hand with its tag
 - On release, the app is archived with `xcodebuild` and distributed as both DMG and ZIP. With the Developer ID secrets set (`DEVELOPER_ID_P12_BASE64`, `DEVELOPER_ID_P12_PASSWORD`, `APPLE_API_KEY_P8_BASE64`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`) it is signed with the hardened runtime, notarized and stapled, app and DMG both; without them it falls back to an ad-hoc signature
 - Version is sourced from `.release-please-manifest.json` and synced into the Xcode project's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`
 
