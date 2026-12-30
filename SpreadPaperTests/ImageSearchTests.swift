@@ -32,7 +32,7 @@ struct ImageSearchTests {
         let url = URL(string: "https://example.org/\(id).jpg")!
         return OnlineImage(
             id: "\(id)", title: "\(id)", author: "Ana", license: "CC0",
-            pageURL: url, thumbnailURL: url, fullSizeURL: url, width: 6000, height: 3000
+            pageURL: url, thumbnailURL: url, previewURL: url, fullSizeURL: url, width: 6000, height: 3000
         )
     }
 

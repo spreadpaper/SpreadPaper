@@ -94,7 +94,7 @@ struct EditorView: View {
 
             if showingOnlinePicker {
                 OnlineImagePicker(
-                    canvasWidth: manager.totalCanvas.width,
+                    displays: manager.connectedScreens.map(\.frame),
                     onCancel: { showingOnlinePicker = false },
                     onPick: { url in
                         showingOnlinePicker = false

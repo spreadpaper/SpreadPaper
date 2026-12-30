@@ -3,7 +3,7 @@
 import Foundation
 
 /// One photo a provider found, with what the app needs to show, credit and download it.
-nonisolated struct OnlineImage: Identifiable, Hashable, Sendable {
+nonisolated struct OnlineImage: Identifiable, Hashable, Codable, Sendable {
     /// Unique across providers, so two sources can never clash in one list.
     let id: String
     let title: String
@@ -13,6 +13,9 @@ nonisolated struct OnlineImage: Identifiable, Hashable, Sendable {
     /// Page on the provider's site that names the author and the licence.
     let pageURL: URL
     let thumbnailURL: URL
+
+    /// Large enough to judge the photo by before the original is downloaded.
+    let previewURL: URL
     let fullSizeURL: URL
     let width: Int
     let height: Int
@@ -35,7 +38,7 @@ nonisolated struct OnlineImage: Identifiable, Hashable, Sendable {
 }
 
 /// One batch of results. `next` is nil when there is nothing more to fetch.
-nonisolated struct ImagePage: Sendable {
+nonisolated struct ImagePage: Codable, Sendable {
     var images: [OnlineImage]
     var next: String?
 }
@@ -65,5 +68,26 @@ nonisolated protocol ImageProvider: Sendable {
 
 nonisolated enum ImageProviders {
     /// Every source the picker offers, the default one first.
-    static let all: [any ImageProvider] = [WikimediaCommons()]
+    static let all: [any ImageProvider] = [CachedImageProvider(source: WikimediaCommons())]
+}
+
+/// Remembers every page of results for a week, so a search that was done before
+/// costs the provider nothing. Failures are not kept.
+nonisolated struct CachedImageProvider: ImageProvider {
+    let source: any ImageProvider
+    var cache = OnlineImageCache.searches
+
+    var id: String { source.id }
+    var name: String { source.name }
+
+    func search(_ query: String, minimumWidth: Int, cursor: String?) async throws -> ImagePage {
+        let words = query.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let key = [source.id, words, "\(minimumWidth)", cursor ?? ""].joined(separator: "|")
+        if let data = cache.data(for: key), let page = try? JSONDecoder().decode(ImagePage.self, from: data) {
+            return page
+        }
+        let page = try await source.search(words, minimumWidth: minimumWidth, cursor: cursor)
+        if let data = try? JSONEncoder().encode(page) { cache.store(data, for: key) }
+        return page
+    }
 }

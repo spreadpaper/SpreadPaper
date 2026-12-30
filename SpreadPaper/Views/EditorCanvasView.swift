@@ -79,11 +79,12 @@ struct EditorCanvasView: View {
                             .foregroundStyle(Color.cdTextSecondary)
                         Button("Browse Files", action: onSelectImage)
                             .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
-                        HStack(spacing: 8) {
+                        HStack(spacing: 10) {
                             Button("Find a photo online", action: onSearchOnline)
                             Button("Use a macOS wallpaper", action: onUseMacWallpaper)
                         }
                         .buttonStyle(CoolDarkButtonStyle())
+                        .padding(.bottom, 8)
                         FindWallpaperLink()
                     }
                 }

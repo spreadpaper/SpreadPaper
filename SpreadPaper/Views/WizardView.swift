@@ -63,7 +63,7 @@ struct WizardView: View {
         .overlay {
             if showingOnlinePicker {
                 OnlineImagePicker(
-                    canvasWidth: NSScreen.screens.reduce(CGRect.null) { $0.union($1.frame) }.width,
+                    displays: NSScreen.screens.map(\.frame),
                     onCancel: { showingOnlinePicker = false },
                     onPick: { openEditor(with: [$0]) }
                 )
@@ -150,11 +150,12 @@ struct WizardView: View {
                 isDropTargeted = targeted
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Button("Find a photo online") { showingOnlinePicker = true }
                 Button("Use a macOS wallpaper") { showingMacWallpapers = true }
             }
             .buttonStyle(CoolDarkButtonStyle())
+            .padding(.vertical, 10)
 
             FindWallpaperLink()
         }

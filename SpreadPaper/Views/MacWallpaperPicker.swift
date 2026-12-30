@@ -17,13 +17,34 @@ struct MacWallpaperPicker: View {
     )!
 
     var body: some View {
-        ZStack {
-            Color.cdOverlayScrim
-                .background(.ultraThinMaterial)
-                .ignoresSafeArea()
-                .onTapGesture(perform: onCancel)
+        PickerOverlay(onClose: onCancel) {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 8) {
+                    PickerHeading(eyebrow: "From your Mac", title: "Use a macOS wallpaper.")
+                    Text("Spread one of Apple's wallpapers across your displays. Missing one? Pick it in System Settings first, so macOS downloads it.")
+                        .font(.cd(.body))
+                        .foregroundStyle(Color.cdTextSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 32)
+                .padding(.top, 28)
+                .padding(.bottom, 20)
 
-            card
+                content
+                    .frame(maxHeight: .infinity)
+
+                HStack(spacing: 10) {
+                    Button("Get more in System Settings") { openURL(Self.wallpaperSettings) }
+                        .buttonStyle(CoolDarkButtonStyle())
+                    Spacer()
+                    Button("Cancel", action: onCancel)
+                        .buttonStyle(CoolDarkButtonStyle())
+                        .keyboardShortcut(.cancelAction)
+                }
+                .padding(.horizontal, 32)
+                .padding(.vertical, 18)
+                .overlay(alignment: .top) { Rectangle().fill(Color.cdBorder).frame(height: 1) }
+            }
         }
         .task {
             await load()
@@ -35,41 +56,6 @@ struct MacWallpaperPicker: View {
         }
     }
 
-    private var card: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: CoolDarkMetrics.labelGap) {
-                Text("Use a macOS wallpaper")
-                    .font(.cd(.title3, .semibold))
-                    .foregroundStyle(Color.cdTextPrimary)
-                Text("Spread one of Apple's wallpapers across your displays. Missing one? Pick it in System Settings first, so macOS downloads it.")
-                    .font(.cd(.callout))
-                    .foregroundStyle(Color.cdTextTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            content
-                .frame(height: 340)
-
-            HStack(spacing: 8) {
-                Button("Get more in System Settings") { openURL(Self.wallpaperSettings) }
-                    .buttonStyle(CoolDarkButtonStyle(size: .compact))
-                Spacer()
-                Button("Cancel", action: onCancel)
-                    .buttonStyle(CoolDarkButtonStyle(size: .compact))
-                    .keyboardShortcut(.cancelAction)
-            }
-        }
-        .padding(CoolDarkMetrics.dialogPadding)
-        .frame(width: 600)
-        .background(Color.cdBgSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: CoolDarkMetrics.dialogCornerRadius))
-        .overlay(
-            RoundedRectangle(cornerRadius: CoolDarkMetrics.dialogCornerRadius)
-                .stroke(Color.cdBorder, lineWidth: 1)
-        )
-        .shadow(color: .cdShadowStrong, radius: 80, y: 30)
-    }
-
     @ViewBuilder
     private var content: some View {
         if let wallpapers, wallpapers.isEmpty {
@@ -79,12 +65,14 @@ struct MacWallpaperPicker: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let wallpapers {
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) {
                     ForEach(wallpapers) { wallpaper in
                         MacWallpaperTile(wallpaper: wallpaper) { onPick(wallpaper.url) }
                     }
                 }
-                .padding(2)
+                .padding(.horizontal, 32)
+                // Room for a tile that grows under the pointer.
+                .padding(.vertical, 6)
             }
         } else {
             ProgressView()
@@ -99,45 +87,21 @@ struct MacWallpaperPicker: View {
     }
 }
 
-/// One wallpaper with its name underneath.
+/// One wallpaper, named under the pointer.
 private struct MacWallpaperTile: View {
     let wallpaper: MacWallpaper
     let onPick: () -> Void
 
     @State private var thumbnail: CGImage?
-    @State private var hovering = false
 
     var body: some View {
-        Button(action: onPick) {
-            VStack(spacing: 6) {
-                Color.cdBgElevated
-                    .aspectRatio(16 / 10, contentMode: .fit)
-                    .overlay {
-                        if let thumbnail {
-                            Image(decorative: thumbnail, scale: 1)
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: CoolDarkMetrics.controlCornerRadius))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: CoolDarkMetrics.controlCornerRadius)
-                            .stroke(hovering ? Color.cdAccent : Color.cdBorder, lineWidth: hovering ? 2 : 1)
-                    )
-                Text(wallpaper.name)
-                    .font(.cd(.callout))
-                    .foregroundStyle(hovering ? Color.cdTextPrimary : Color.cdTextSecondary)
-                    .lineLimit(1)
+        PickerTile(image: thumbnail, title: wallpaper.name, detail: "macOS", onPick: onPick)
+            .aspectRatio(16 / 10, contentMode: .fit)
+            .task(id: wallpaper.thumbnailURL) {
+                let url = wallpaper.thumbnailURL
+                thumbnail = await Task.detached {
+                    ThumbnailRenderer.thumbnail(for: url, maxPixelSize: 640, flipped: false)
+                }.value
             }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .task(id: wallpaper.thumbnailURL) {
-            let url = wallpaper.thumbnailURL
-            thumbnail = await Task.detached {
-                ThumbnailRenderer.thumbnail(for: url, maxPixelSize: 480, flipped: false)
-            }.value
-        }
     }
 }

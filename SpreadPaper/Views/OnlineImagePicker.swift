@@ -2,10 +2,11 @@
 
 import SwiftUI
 
-/// Overlay that searches free photos online. Picking one downloads it and hands its file on.
+/// Overlay that searches free photos online. A click shows the photo spread over
+/// the user's own displays; only choosing it there downloads the original.
 struct OnlineImagePicker: View {
-    /// Width in points of all displays together, which sets how large a photo has to be.
-    let canvasWidth: CGFloat
+    /// Frames of the displays in AppKit's coordinates, y pointing up.
+    let displays: [CGRect]
     let onCancel: () -> Void
     let onPick: (URL) -> Void
 
@@ -17,239 +18,287 @@ struct OnlineImagePicker: View {
 
     @State private var search = ImageSearch()
     @State private var request = Request()
-    @State private var downloading: OnlineImage?
-    @State private var downloadTask: Task<Void, Never>?
-    @State private var downloadFailed = false
+    @State private var previewed: OnlineImage?
     @FocusState private var searchFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let margin: CGFloat = 32
+    private static let spacing: CGFloat = 14
+    private static let rowHeight: CGFloat = 190
+
+    /// One click away for whoever has no search in mind.
+    private static let suggestions = ["Mountains", "Ocean", "Night sky", "City at night", "Forest", "Desert", "Aurora"]
 
     private var provider: any ImageProvider {
         ImageProviders.all.first { $0.id == request.providerID } ?? ImageProviders.all[0]
     }
 
-    private var minimumWidth: Int { ImageSearch.minimumWidth(forCanvas: canvasWidth) }
+    private var minimumWidth: Int {
+        ImageSearch.minimumWidth(forCanvas: displays.reduce(CGRect.null) { $0.union($1) }.width)
+    }
 
     var body: some View {
-        ZStack {
-            Color.cdOverlayScrim
-                .background(.ultraThinMaterial)
-                .ignoresSafeArea()
-                .onTapGesture(perform: onCancel)
+        PickerOverlay(onClose: onCancel) {
+            ZStack {
+                browser
+                    .scaleEffect(previewed != nil && !reduceMotion ? 0.96 : 1)
+                    .opacity(previewed == nil ? 1 : 0)
+                    .allowsHitTesting(previewed == nil)
+                    .accessibilityHidden(previewed != nil)
 
-            card
+                if let previewed {
+                    OnlineImagePreview(
+                        image: previewed,
+                        displays: displays,
+                        onStep: step,
+                        onBack: { show(nil) },
+                        onPick: onPick
+                    )
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.04)))
+                }
+            }
+        }
+        .background {
+            // Escape leaves the preview first, and the picker after that.
+            Button("Cancel") { previewed == nil ? onCancel() : show(nil) }
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .accessibilityHidden(true)
         }
         .task(id: request) {
             // Waits for a pause in the typing, so a word is one search.
             if !request.query.isEmpty {
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled else { return }
             }
             search.start(request.query, minimumWidth: minimumWidth, provider: provider)
         }
         // Runs after the field is attached.
         .task { searchFocused = true }
-        .onDisappear {
-            search.cancel()
-            downloadTask?.cancel()
-        }
+        .onDisappear { search.cancel() }
     }
 
-    private var card: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: CoolDarkMetrics.labelGap) {
-                Text("Find a photo online")
-                    .font(.cd(.title3, .semibold))
-                    .foregroundStyle(Color.cdTextPrimary)
-                Text("Free photos from \(provider.name), at least \(minimumWidth) pixels wide so they suit your displays.")
-                    .font(.cd(.callout))
-                    .foregroundStyle(Color.cdTextTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    private func show(_ image: OnlineImage?) {
+        searchFocused = false
+        withAnimation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.42)) { previewed = image }
+    }
 
-            HStack(spacing: 8) {
-                searchField
-                if ImageProviders.all.count > 1 {
-                    Picker("Source", selection: $request.providerID) {
-                        ForEach(ImageProviders.all, id: \.id) { Text($0.name).tag($0.id) }
+    /// Moves the preview along the results, fetching more as it nears the end.
+    private func step(_ delta: Int) {
+        guard let previewed, let index = search.images.firstIndex(of: previewed),
+              search.images.indices.contains(index + delta) else { return }
+        let next = search.images[index + delta]
+        search.loadMore(after: next)
+        withAnimation(.easeInOut(duration: 0.3)) { self.previewed = next }
+    }
+
+    // MARK: - Browser
+
+    private var browser: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 18) {
+                PickerHeading(eyebrow: "Free photos", title: "Find your next wallpaper.")
+                HStack(spacing: 10) {
+                    searchField
+                    if ImageProviders.all.count > 1 {
+                        Picker("Source", selection: $request.providerID) {
+                            ForEach(ImageProviders.all, id: \.id) { Text($0.name).tag($0.id) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
                     }
-                    .labelsHidden()
-                    .fixedSize()
                 }
+                suggestionRow
+            }
+            .padding(.horizontal, Self.margin)
+            .padding(.top, 28)
+            .padding(.bottom, 20)
+
+            GeometryReader { geo in
+                results(width: geo.size.width - Self.margin * 2, height: geo.size.height)
             }
 
-            results
-                .frame(height: 380)
-
-            HStack(spacing: 8) {
-                Text(downloadFailed
-                    ? "The photo couldn't be downloaded. Try again, or pick another one."
-                    : "\(provider.name) sees what you search for.")
-                    .font(.cd(.callout))
-                    .foregroundStyle(downloadFailed ? Color.cdDanger : Color.cdTextTertiary)
-                Spacer()
-                Button("Cancel", action: onCancel)
-                    .buttonStyle(CoolDarkButtonStyle(size: .compact))
-                    .keyboardShortcut(.cancelAction)
-            }
+            footer
         }
-        .padding(CoolDarkMetrics.dialogPadding)
-        .frame(width: 720)
-        .background(Color.cdBgSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: CoolDarkMetrics.dialogCornerRadius))
-        .overlay(
-            RoundedRectangle(cornerRadius: CoolDarkMetrics.dialogCornerRadius)
-                .stroke(Color.cdBorder, lineWidth: 1)
-        )
-        .shadow(color: .cdShadowStrong, radius: 80, y: 30)
     }
 
     private var searchField: some View {
-        HStack(spacing: 8) {
+        let shape = RoundedRectangle(cornerRadius: 11)
+        return HStack(spacing: 10) {
             Image(glyph: .phosphorMagnifyingGlass)
-                .cdIcon(Color.cdTextTertiary, size: 14)
-            TextField("Mountains, city at night, space", text: $request.query)
+                .cdIcon(searchFocused ? Color.cdAccent : Color.cdTextTertiary, size: 16)
+            TextField("What do you want to look at all day?", text: $request.query)
                 .accessibilityLabel("Search photos")
                 .textFieldStyle(.plain)
                 .focused($searchFocused)
-                .font(.cd(.body))
+                .font(.cd(.title3))
                 .foregroundStyle(Color.cdTextPrimary)
         }
-        .padding(.horizontal, CoolDarkMetrics.fieldTextInset)
-        .frame(minHeight: CoolDarkMetrics.fieldHeight)
-        .background(Color.cdBgPrimary)
-        .clipShape(RoundedRectangle(cornerRadius: CoolDarkMetrics.controlCornerRadius))
-        .overlay(
-            RoundedRectangle(cornerRadius: CoolDarkMetrics.controlCornerRadius)
-                .stroke(searchFocused ? Color.cdAccent : Color.cdBorder, lineWidth: 1)
-        )
+        .padding(.horizontal, 16)
+        .frame(minHeight: 46)
+        .background(Color.cdBgPrimary, in: shape)
+        .overlay(shape.stroke(searchFocused ? Color.cdAccent : Color.cdBorder, lineWidth: 1))
+        .shadow(color: Color.cdAccent.opacity(searchFocused ? 0.25 : 0), radius: 14)
+        .animation(.easeOut(duration: 0.2), value: searchFocused)
+    }
+
+    private var suggestionRow: some View {
+        HStack(spacing: 8) {
+            ForEach(Self.suggestions, id: \.self) { word in
+                SuggestionChip(word: word, isActive: request.query == word) {
+                    request.query = request.query == word ? "" : word
+                }
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack {
+            Text("At least \(minimumWidth) pixels wide, to suit your displays")
+            Spacer()
+            Text("\(provider.name) sees what you search for")
+        }
+        .font(.cd(.callout))
+        .foregroundStyle(Color.cdTextTertiary)
+        .padding(.horizontal, Self.margin)
+        .frame(height: 42)
+        .background(Color.cdBgSecondary)
+        .overlay(alignment: .top) { Rectangle().fill(Color.cdBorder).frame(height: 1) }
     }
 
     // MARK: - Results
 
-    private var results: some View {
-        ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {
-                ForEach(search.images) { image in
-                    OnlineImageTile(image: image, isDownloading: downloading == image) { pick(image) }
-                        .disabled(downloading != nil)
-                        .onAppear { search.loadMore(after: image) }
+    private func results(width: CGFloat, height: CGFloat) -> some View {
+        let images = search.images
+        let rows = PhotoRows.rows(
+            aspects: images.map { PhotoRows.aspect(width: $0.width, height: $0.height) },
+            width: width, height: Self.rowHeight, spacing: Self.spacing
+        )
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: Self.spacing) {
+                ForEach(rows) { row in
+                    HStack(spacing: Self.spacing) {
+                        ForEach(images[row.items]) { image in
+                            OnlineImageTile(image: image) { show(image) }
+                                .frame(
+                                    width: PhotoRows.aspect(width: image.width, height: image.height) * row.height,
+                                    height: row.height
+                                )
+                                .onAppear { search.loadMore(after: image) }
+                        }
+                    }
                 }
             }
-            .padding(2)
+            .padding(.horizontal, Self.margin)
+            // Room for a tile that grows under the pointer.
+            .padding(.top, 6)
 
-            status
-                .frame(maxWidth: .infinity, minHeight: search.images.isEmpty ? 340 : 60)
+            status(width: width)
+                .padding(.horizontal, Self.margin)
+                .padding(.vertical, Self.spacing)
+                .frame(maxWidth: .infinity, minHeight: images.isEmpty ? height : 0, alignment: images.isEmpty ? .top : .center)
         }
         // A new search starts at the top again.
         .id(request)
+        .transition(.opacity)
+        .animation(.easeOut(duration: 0.25), value: request)
     }
 
     /// What stands under the photos, or in their place while there are none.
     @ViewBuilder
-    private var status: some View {
+    private func status(width: CGFloat) -> some View {
         switch search.phase {
+        case .loading where search.images.isEmpty:
+            LoadingRows(width: width, height: Self.rowHeight, spacing: Self.spacing)
         case .loading:
             ProgressView()
                 .controlSize(.small)
         case .failed(let message):
-            VStack(spacing: 10) {
+            VStack(spacing: 14) {
                 Text(message)
-                    .font(.cd(.body))
+                    .font(.cd(.title3))
                     .foregroundStyle(Color.cdTextSecondary)
                 Button("Try again") { search.retry() }
-                    .buttonStyle(CoolDarkButtonStyle(size: .compact))
+                    .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
             }
+            .padding(.top, 40)
         case .finished where search.images.isEmpty:
-            Text("No photos this large. Try another word, or the English one.")
-                .font(.cd(.body))
-                .foregroundStyle(Color.cdTextSecondary)
+            VStack(spacing: 6) {
+                Text("No photos this large.")
+                    .font(.cd(.title3, .semibold))
+                    .foregroundStyle(Color.cdTextPrimary)
+                Text("Try another word, or the English one.")
+                    .font(.cd(.body))
+                    .foregroundStyle(Color.cdTextSecondary)
+            }
+            .padding(.top, 40)
         case .idle, .finished:
             EmptyView()
         }
     }
+}
 
-    /// Downloads the photo, then hands over the file. Closing the picker stops it.
-    private func pick(_ image: OnlineImage) {
-        guard downloading == nil else { return }
-        downloading = image
-        downloadFailed = false
-        downloadTask = Task {
-            let file = try? await OnlineImageLoader.download(image)
-            guard !Task.isCancelled else { return }
-            downloading = nil
-            if let file {
-                onPick(file)
-            } else {
-                downloadFailed = true
+/// Rounded button that searches for the word on it.
+private struct SuggestionChip: View {
+    let word: String
+    let isActive: Bool
+    let action: () -> Void
+
+    var body: some View {
+        HoverReader { hovering in
+            Button(action: action) {
+                Text(word)
+                    .font(.cd(.callout, .medium))
+                    .foregroundStyle(isActive || hovering ? Color.cdTextPrimary : Color.cdTextSecondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 6)
+                    .background(isActive ? Color.cdAccent : hovering ? Color.cdBgHover : Color.cdBgElevated, in: Capsule())
+                    .contentShape(Capsule())
             }
+            .buttonStyle(.plain)
+            .animation(.easeOut(duration: 0.18), value: hovering)
+            .animation(.easeOut(duration: 0.18), value: isActive)
         }
     }
 }
 
-/// One photo with its size, and under it the title and who made it.
+/// Pulsing shapes in the layout of the photos that are on their way.
+private struct LoadingRows: View {
+    let width: CGFloat
+    let height: CGFloat
+    let spacing: CGFloat
+
+    private static let aspects: [CGFloat] = [1.5, 1.8, 1.5, 2.4, 1.5, 1.5, 1.6, 1.5, 1.9, 1.5, 1.7]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            ForEach(PhotoRows.rows(aspects: Self.aspects, width: width, height: height, spacing: spacing).dropLast()) { row in
+                HStack(spacing: spacing) {
+                    ForEach(row.items, id: \.self) { index in
+                        PulsingPlaceholder()
+                            .frame(width: Self.aspects[index] * row.height, height: row.height)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Loading photos")
+    }
+}
+
+/// One search result. It loads its thumbnail when it scrolls into view.
 private struct OnlineImageTile: View {
     let image: OnlineImage
-    let isDownloading: Bool
     let onPick: () -> Void
 
     @State private var thumbnail: CGImage?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HoverReader { hovering in
-                Button(action: onPick) { photo(hovering: hovering) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Use \(image.title), \(image.width) by \(image.height) pixels")
+        PickerTile(image: thumbnail, title: image.title, detail: image.credit, onPick: onPick)
+            .task(id: image.thumbnailURL) {
+                thumbnail = await OnlineImageLoader.image(image.thumbnailURL)
             }
-            Text(image.title)
-                .font(.cd(.callout))
-                .foregroundStyle(Color.cdTextSecondary)
-                .lineLimit(1)
-            Link(image.credit, destination: image.pageURL)
-                .font(.cd(.subheadline))
-                .foregroundStyle(Color.cdTextTertiary)
-                .lineLimit(1)
-                .pointerStyle(.link)
-        }
-        // Only tiles on screen exist, so scrolling past one stops its download.
-        .task(id: image.thumbnailURL) {
-            thumbnail = await OnlineImageLoader.thumbnail(image.thumbnailURL)
-        }
-    }
-
-    private func photo(hovering: Bool) -> some View {
-        Color.cdBgElevated
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay {
-                if let thumbnail {
-                    Image(decorative: thumbnail, scale: 1)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                Text(verbatim: "\(image.width)×\(image.height)")
-                    .font(.cd(.subheadline, .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.cdTextPrimary)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(Color.cdOverlayScrim, in: RoundedRectangle(cornerRadius: 4))
-                    .padding(5)
-            }
-            .overlay {
-                if isDownloading {
-                    ZStack {
-                        Color.cdOverlayScrim
-                        ProgressView()
-                            .controlSize(.small)
-                    }
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: CoolDarkMetrics.controlCornerRadius))
-            .overlay(
-                RoundedRectangle(cornerRadius: CoolDarkMetrics.controlCornerRadius)
-                    .stroke(hovering ? Color.cdAccent : Color.cdBorder, lineWidth: hovering ? 2 : 1)
-            )
-            .contentShape(Rectangle())
     }
 }

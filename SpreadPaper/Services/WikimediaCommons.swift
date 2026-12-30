@@ -10,7 +10,10 @@ nonisolated struct WikimediaCommons: ImageProvider {
     let name = "Wikimedia Commons"
 
     /// Fetches one URL. Replaced in tests.
-    var fetch: @Sendable (URL) async throws -> (Data, URLResponse) = { try await OnlineImageLoader.session.data(from: $0) }
+    var fetch: @Sendable (URL) async throws -> (Data, URLResponse) = {
+        // A search gives up where a thumbnail would wait, because someone is looking at a spinner.
+        try await OnlineImageLoader.fetch($0, waitingAtMost: 5)
+    }
 
     /// What an empty search field shows, from the featured pictures alone.
     static let startingQuery = "mountain lake"
@@ -20,8 +23,8 @@ nonisolated struct WikimediaCommons: ImageProvider {
     /// One of the widths Wikimedia keeps ready. Others are slower or refused.
     private static let thumbnailWidth = 500
 
-    /// Width for a panorama, which fills a tile with only the middle of its thumbnail.
-    private static let panoramaThumbnailWidth = 1280
+    /// Width of a preview, and of a panorama's thumbnail, which would be too low otherwise.
+    private static let previewWidth = 1280
 
     /// Largest original to offer, in the kilobytes the search filter counts in.
     private static let maximumKilobytes = 40_000
@@ -91,6 +94,7 @@ nonisolated struct WikimediaCommons: ImageProvider {
         else { return nil }
 
         let artist = plainText(info.extmetadata?["Artist"]?.value ?? "")
+        let preview = previewURL(from: thumbnail)
         return OnlineImage(
             id: "wikimedia-commons:\(page.pageid)",
             title: title(from: page.title),
@@ -98,17 +102,18 @@ nonisolated struct WikimediaCommons: ImageProvider {
             author: artist.isEmpty || artist.count > 60 ? info.user ?? "Unknown author" : artist,
             license: license,
             pageURL: info.descriptionurl,
-            thumbnailURL: info.width > info.height * 5 / 2 ? panoramaThumbnail(thumbnail) : thumbnail,
+            thumbnailURL: info.width > info.height * 5 / 2 ? preview : thumbnail,
+            previewURL: preview,
             fullSizeURL: info.url,
             width: info.width,
             height: info.height
         )
     }
 
-    /// The same thumbnail at the panorama width, which is part of its address.
-    static func panoramaThumbnail(_ url: URL) -> URL {
+    /// The same thumbnail at the preview width, which is part of its address.
+    static func previewURL(from url: URL) -> URL {
         let address = url.absoluteString
-            .replacingOccurrences(of: "/\(thumbnailWidth)px-", with: "/\(panoramaThumbnailWidth)px-")
+            .replacingOccurrences(of: "/\(thumbnailWidth)px-", with: "/\(previewWidth)px-")
         return URL(string: address) ?? url
     }
 

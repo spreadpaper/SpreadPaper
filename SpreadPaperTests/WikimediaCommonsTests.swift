@@ -45,9 +45,9 @@ struct WikimediaCommonsTests {
         #expect(parameters["gsroffset"] == nil)
     }
 
-    @Test func aPanoramaGetsALargerThumbnail() throws {
+    @Test func aPreviewIsTheLargerThumbnail() throws {
         let url = try #require(URL(string: "https://thumb.wikimedia.org/d/d2/A.jpg/500px-A.jpg?utm_source=x"))
-        #expect(WikimediaCommons.panoramaThumbnail(url).absoluteString
+        #expect(WikimediaCommons.previewURL(from: url).absoluteString
             == "https://thumb.wikimedia.org/d/d2/A.jpg/1280px-A.jpg?utm_source=x")
     }
 

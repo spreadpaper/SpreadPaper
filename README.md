@@ -169,7 +169,7 @@ SpreadPaper sends a few anonymous usage events. They tell us how many people use
 
 ### When you look for a photo online
 
-**Find a photo online** connects your Mac to Wikimedia Commons. Wikimedia then gets your IP address, the app version, your search words and the photo width your displays need. Its [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy) says what it does with them. If you never open it, SpreadPaper never contacts Wikimedia.
+**Find a photo online** connects your Mac to Wikimedia Commons. Wikimedia then gets your IP address, the app version, your search words and the photo width your displays need. Searches, thumbnails and photos you already fetched are kept on your Mac, so looking again asks Wikimedia nothing for a week. Its [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy) says what it does with them. If you never open it, SpreadPaper never contacts Wikimedia.
 
 ### Every usage event that is sent
 

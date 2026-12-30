@@ -11,11 +11,11 @@ struct SpreadPaperApp: App {
     @State private var updateChecker = UpdateChecker.shared
     @State private var hasCheckedForUpdates = false
 
-    /// Forces the dark appearance on every window, Settings included, and clears
-    /// photos an earlier launch downloaded. A saved wallpaper has its own copy.
+    /// Forces the dark appearance on every window, Settings included, and drops
+    /// online photos nobody looked at for a while. A saved wallpaper has its own copy.
     init() {
         NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
-        OnlineImageLoader.removeDownloads()
+        Task.detached(priority: .utility) { OnlineImageCache.prune() }
     }
 
     var body: some Scene {

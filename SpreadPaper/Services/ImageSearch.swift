@@ -33,7 +33,7 @@ final class ImageSearch {
     private var cursor: String?
     private var task: Task<Void, Never>?
 
-    init(provider: any ImageProvider = ImageProviders.all[0], retryDelays: [Duration] = [.seconds(2), .seconds(4)]) {
+    init(provider: any ImageProvider = ImageProviders.all[0], retryDelays: [Duration] = [.seconds(3)]) {
         self.provider = provider
         self.retryDelays = retryDelays
     }
