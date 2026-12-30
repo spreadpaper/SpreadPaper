@@ -100,14 +100,6 @@ class AppNavigation {
     /// Image files for the next new editor, read once via `takePendingImageURLs()`.
     private var pendingImageURLs: [URL] = []
 
-    /// Whether a launch opens on the first-run wizard. Someone with wallpapers is not new,
-    /// and the offer to import an earlier version's library is only shown in the gallery.
-    nonisolated static func needsWizard(
-        hasCompletedWizard: Bool, hasPresets: Bool, hasLibraryToImport: Bool
-    ) -> Bool {
-        !hasCompletedWizard && !hasPresets && !hasLibraryToImport
-    }
-
     /// Animates back to the gallery.
     func navigateToGallery() {
         withAnimation(.easeInOut(duration: 0.2)) {
