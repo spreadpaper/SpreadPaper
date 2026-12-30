@@ -8,18 +8,18 @@ struct UpdateNoticeTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func notice(
-        waiting: String? = nil, isBlocked: Bool = false, completed: String? = nil,
+        restart: UpdateNotice? = nil, completed: String? = nil,
         available: String? = nil, snoozed: (version: String, date: Date)? = nil
     ) -> UpdateNotice? {
         UpdateNotice.current(
-            waiting: waiting, isBlocked: isBlocked, completed: completed,
+            restart: restart, completed: completed,
             available: available, snoozed: snoozed, now: now
         )
     }
 
     @Test func aWaitingRestartComesFirst() {
-        #expect(notice(waiting: "1.16.0", completed: "1.15.0", available: "1.16.0") == .restart(version: "1.16.0"))
-        #expect(notice(waiting: "1.16.0", isBlocked: true) == .blocked(version: "1.16.0"))
+        #expect(notice(restart: .restart(version: "1.16.0"), completed: "1.15.0", available: "1.16.0") == .restart(version: "1.16.0"))
+        #expect(notice(restart: .blocked(version: "1.16.0")) == .blocked(version: "1.16.0"))
         #expect(notice(completed: "1.15.0", available: "1.16.0") == .completed(version: "1.15.0"))
         #expect(notice(available: "1.16.0") == .available(version: "1.16.0"))
         #expect(notice() == nil)

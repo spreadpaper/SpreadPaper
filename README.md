@@ -133,7 +133,7 @@ Because SpreadPaper is a free, open-source project and not signed with a paid Ap
 
 *You only need to do this once per version. Future launches will work normally.*
 
-**Updating by hand?** Quit SpreadPaper (⌘Q) before you replace it. Closing the window leaves it running, and opening the new copy then only brings the old one back. From 1.15 on, SpreadPaper notices the new copy and offers to restart.
+**Updating by hand?** Quit SpreadPaper (⌘Q) before you replace it. Finder can't replace an app that is still open, and closing the window leaves it running. If you still see the old version afterwards, there is an older copy in another folder: open SpreadPaper from Applications and delete the other one.
 
 > On macOS 15 Sequoia and later, Control-clicking the app and choosing **Open** no longer gets past this warning. Apple removed that shortcut, so use one of the two routes above.
 

@@ -1,8 +1,14 @@
 import Foundation
 
-/// The version of the app on disk, which runs ahead of this process once the user puts a
-/// newer copy in its place. macOS then keeps showing the old process: opening the app
-/// again only brings that one forward, so it has to restart itself.
+/// A copy of the app on this Mac.
+nonisolated struct InstalledCopy: Equatable, Sendable {
+    let url: URL
+    let version: String
+}
+
+/// Finds a newer copy of the app than the one running. Homebrew can replace the app while it
+/// is open, and Spotlight or Siri can open an older copy left in another folder. Either way
+/// the user updated and still sees the old version.
 nonisolated enum InstalledUpdate {
     /// Homebrew's folder for this cask, on Apple silicon and on Intel.
     static let homebrewFolders = [
@@ -19,12 +25,19 @@ nonisolated enum InstalledUpdate {
         return plist["CFBundleShortVersionString"] as? String
     }
 
-    /// The version waiting for a restart: the one on disk, when it is newer than the one running.
-    static func waiting(onDisk: String?, running: String) -> String? {
-        guard let onDisk, let new = SemanticVersion(onDisk), let old = SemanticVersion(running), new > old else {
-            return nil
-        }
-        return onDisk
+    /// The newest copy among `urls` that is newer than the running version, or nil.
+    /// A copy on a mounted disk image or in the Trash is not installed, so it doesn't count.
+    static func newerCopy(among urls: [URL], running: String) -> InstalledCopy? {
+        urls.filter { !$0.path.hasPrefix("/Volumes/") && !$0.pathComponents.contains(".Trash") }
+            .compactMap { url in version(ofAppAt: url).map { InstalledCopy(url: url, version: $0) } }
+            .filter { isNewer($0.version, than: running) }
+            .max { isNewer($1.version, than: $0.version) }
+    }
+
+    /// True when both parse as semver and `version` sorts above `other`.
+    private static func isNewer(_ version: String, than other: String) -> Bool {
+        guard let version = SemanticVersion(version), let other = SemanticVersion(other) else { return false }
+        return version > other
     }
 
     /// The version to confirm on this launch, or nil when nothing was updated.
@@ -32,7 +45,7 @@ nonisolated enum InstalledUpdate {
     /// an update from a fresh install.
     static func completed(running: String, lastRun: String?, hasCompletedWizard: Bool) -> String? {
         guard let lastRun else { return hasCompletedWizard ? running : nil }
-        return waiting(onDisk: running, running: lastRun)
+        return isNewer(running, than: lastRun) ? running : nil
     }
 
     /// True when Homebrew installed the app, so its own command should update it.

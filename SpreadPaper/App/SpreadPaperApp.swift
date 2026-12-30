@@ -84,17 +84,16 @@ struct SpreadPaperApp: App {
     }
 
     /// Looks for a new release shortly after launch, and again whenever the app comes forward.
-    /// Opening a copy that was just replaced only brings this process forward, so that is
-    /// also the moment to notice the newer version on disk.
+    /// That is also the moment to notice a newer copy that arrived on this Mac meanwhile.
     private func watchForUpdates() async {
-        updateChecker.refreshWaitingVersion()
+        updateChecker.refreshWaitingCopy()
         let activations = NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification)
         Task {
             try? await Task.sleep(for: .seconds(2))
             await updateChecker.checkIfDue()
         }
         for await _ in activations {
-            updateChecker.refreshWaitingVersion()
+            updateChecker.refreshWaitingCopy()
             Task { await updateChecker.checkIfDue() }
         }
     }

@@ -65,8 +65,7 @@ struct GalleryView: View {
 
     private var updateNotice: UpdateNotice? {
         UpdateNotice.current(
-            waiting: updateChecker.waitingVersion,
-            isBlocked: updateChecker.isRestartBlocked,
+            restart: updateChecker.restartNotice,
             completed: updateChecker.completedVersion,
             available: updateChecker.availableVersion,
             snoozed: settings.snoozedUpdate,
@@ -369,7 +368,7 @@ struct GalleryView: View {
             Spacer(minLength: 0)
 
             // Stays after "Later", so a postponed update is never lost.
-            if updateChecker.waitingVersion == nil, let version = updateChecker.availableVersion {
+            if updateChecker.waitingCopy == nil, let version = updateChecker.availableVersion {
                 Button(action: showUpdateSteps) {
                     HStack(spacing: 8) {
                         Image(glyph: .phosphorArrowDownBold)
@@ -650,7 +649,7 @@ struct GalleryView: View {
     private func act(on notice: UpdateNotice) {
         switch notice {
         case .blocked: updateChecker.allowBlockedVersion()
-        case .restart: Task { await updateChecker.restart() }
+        case .restart, .oldCopy: Task { await updateChecker.restart() }
         case .completed(let version):
             openURL(UpdateChecker.releaseURL(for: version))
             updateChecker.completedVersion = nil
@@ -663,7 +662,7 @@ struct GalleryView: View {
         switch notice {
         case .completed: updateChecker.completedVersion = nil
         case .available(let version): settings.snoozedUpdate = (version, Date())
-        case .blocked, .restart: break
+        case .blocked, .restart, .oldCopy: break
         }
     }
 

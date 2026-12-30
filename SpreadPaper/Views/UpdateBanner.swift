@@ -8,6 +8,8 @@ enum UpdateNotice: Equatable {
     case blocked(version: String)
     /// A newer copy is in place and this process is the old one.
     case restart(version: String)
+    /// An older copy in `folder` was opened while a newer one is installed.
+    case oldCopy(newVersion: String, folder: String)
     /// This launch is the first one after an update.
     case completed(version: String)
     /// A newer release is out.
@@ -19,21 +21,19 @@ enum UpdateNotice: Equatable {
     /// Picks the one notice to show.
     ///
     /// - Parameters:
-    ///   - waiting: Version on disk that a restart would open.
-    ///   - isBlocked: Whether macOS refused that version.
+    ///   - restart: What to say about a newer copy on this Mac.
     ///   - completed: Version this launch updated to.
     ///   - available: Newer release that can be downloaded.
     ///   - snoozed: Version the user put off, and when.
     ///   - now: Current time.
     static func current(
-        waiting: String?,
-        isBlocked: Bool,
+        restart: UpdateNotice?,
         completed: String?,
         available: String?,
         snoozed: (version: String, date: Date)?,
         now: Date
     ) -> UpdateNotice? {
-        if let waiting { return isBlocked ? .blocked(version: waiting) : .restart(version: waiting) }
+        if let restart { return restart }
         if let completed { return .completed(version: completed) }
         guard let available else { return nil }
         if let snoozed, snoozed.version == available, now.timeIntervalSince(snoozed.date) < snooze { return nil }
@@ -44,6 +44,7 @@ enum UpdateNotice: Equatable {
         switch self {
         case .blocked(let version): String(localized: "macOS blocked SpreadPaper \(version)")
         case .restart(let version): String(localized: "SpreadPaper \(version) is installed")
+        case .oldCopy(let version, _): String(localized: "You opened an old copy. SpreadPaper \(version) is installed too")
         case .completed(let version): String(localized: "SpreadPaper is updated to version \(version)")
         case .available(let version): String(localized: "SpreadPaper \(version) is out")
         }
@@ -55,6 +56,8 @@ enum UpdateNotice: Equatable {
             String(localized: "It does this for apps without a paid Apple certificate. SpreadPaper quits, and in Privacy & Security you scroll down and click Open Anyway to start the new version.")
         case .restart:
             String(localized: "You're still using the old version. Restart to switch to the new one.")
+        case .oldCopy(_, let folder):
+            String(localized: "Switch to the new version, then delete the old one from \(folder) so it doesn't open again.")
         case .completed:
             String(localized: "Your wallpapers and settings are all still here.")
         case .available:
@@ -66,6 +69,7 @@ enum UpdateNotice: Equatable {
         switch self {
         case .blocked: String(localized: "Quit and Open Settings")
         case .restart: String(localized: "Restart Now")
+        case .oldCopy: String(localized: "Switch Now")
         case .completed: String(localized: "See What's New")
         case .available: String(localized: "Update…")
         }
@@ -74,7 +78,7 @@ enum UpdateNotice: Equatable {
     /// Label of the button that puts the banner away; nil where only the action helps.
     var dismissTitle: String? {
         switch self {
-        case .blocked, .restart: nil
+        case .blocked, .restart, .oldCopy: nil
         case .completed: String(localized: "Done")
         case .available: String(localized: "Later")
         }
@@ -83,7 +87,7 @@ enum UpdateNotice: Equatable {
     var systemImage: String {
         switch self {
         case .blocked: "hand.raised.fill"
-        case .restart: "arrow.clockwise.circle.fill"
+        case .restart, .oldCopy: "arrow.clockwise.circle.fill"
         case .completed: "checkmark.circle.fill"
         case .available: "arrow.down.circle.fill"
         }
@@ -92,7 +96,7 @@ enum UpdateNotice: Equatable {
     var tint: Color {
         switch self {
         case .blocked: .cdDynamicTint
-        case .restart, .available: .cdAccent
+        case .restart, .oldCopy, .available: .cdAccent
         case .completed: .cdSuccess
         }
     }

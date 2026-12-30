@@ -165,6 +165,7 @@ private struct UpdatesSettingsTab: View {
     @State private var hasCopiedCommand = false
     let canRestart: Bool
 
+    private static let unsavedMessage = String(localized: "Save the wallpaper you're working on and go back to the gallery first, or you lose your changes.")
     private static let homebrewCommand = "brew update && brew upgrade --cask spreadpaper/tap/spreadpaper"
 
     private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
@@ -194,8 +195,8 @@ private struct UpdatesSettingsTab: View {
                 }
             }
 
-            if let version = updateChecker.waitingVersion {
-                restartSection(version: version)
+            if let notice = updateChecker.restartNotice {
+                restartSection(notice)
             } else if let version = updateChecker.availableVersion {
                 if isFromHomebrew {
                     homebrewSection(version: version)
@@ -230,13 +231,12 @@ private struct UpdatesSettingsTab: View {
     }
 
     private var hasUpdateSection: Bool {
-        updateChecker.waitingVersion != nil || updateChecker.availableVersion != nil
+        updateChecker.waitingCopy != nil || updateChecker.availableVersion != nil
     }
 
     /// Finishes an update whose files are already in place.
-    private func restartSection(version: String) -> some View {
-        let notice: UpdateNotice = updateChecker.isRestartBlocked ? .blocked(version: version) : .restart(version: version)
-        return Section {
+    private func restartSection(_ notice: UpdateNotice) -> some View {
+        Section {
             LabeledContent(notice.title) {
                 Button(notice.actionTitle) {
                     if updateChecker.isRestartBlocked {
@@ -249,19 +249,26 @@ private struct UpdatesSettingsTab: View {
                 .disabled(!canRestart || updateChecker.isRestarting)
             }
         } footer: {
-            Text(canRestart ? notice.message : String(localized: "Save the wallpaper you're working on and go back to the gallery first. Restarting now would lose your changes."))
+            Text(canRestart ? notice.message : Self.unsavedMessage)
         }
     }
 
     /// The way to a new version for everyone who downloaded the app.
     private func downloadSection(version: String) -> some View {
-        Section("Update to \(version)") {
+        Section {
             LabeledContent("1. Download the new version") {
-                Button("Download") { updateChecker.downloadDMG() }
-                    .buttonStyle(.borderedProminent)
+                Button("Download and Quit") {
+                    if updateChecker.downloadDMG() { NSApp.terminate(nil) }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!canRestart)
             }
             Text("2. Open the download, drag SpreadPaper onto Applications and choose Replace.")
-            Text("3. Come back here and click Restart Now.")
+            Text("3. Open SpreadPaper from Applications. macOS blocks each new version once: click Done, then Open Anyway at the bottom of System Settings > Privacy & Security.")
+        } header: {
+            Text("Update to \(version)")
+        } footer: {
+            Text(canRestart ? String(localized: "SpreadPaper quits because macOS can't replace an app that is open. Your wallpaper stays on your displays.") : Self.unsavedMessage)
         }
     }
 
@@ -285,7 +292,7 @@ private struct UpdatesSettingsTab: View {
 
     /// Update state as a short label for the Status row.
     private var statusText: String {
-        if let waiting = updateChecker.waitingVersion { return "Restart to use v\(waiting)" }
+        if let waiting = updateChecker.waitingCopy { return "Restart to use v\(waiting.version)" }
         guard let info = updateChecker.updateInfo else { return "Not checked" }
         return info.isUpdateAvailable ? "Update available (v\(info.latestVersion))" : "Up to date"
     }

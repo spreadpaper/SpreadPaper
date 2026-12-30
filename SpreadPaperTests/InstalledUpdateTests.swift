@@ -5,8 +5,8 @@ import Testing
 /// Noticing a replaced app, and telling an update from a fresh install.
 struct InstalledUpdateTests {
     /// Writes an app bundle holding nothing but a version.
-    private func makeApp(version: String) throws -> URL {
-        let app = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).app")
+    private func makeApp(version: String, in folder: String = "Applications") throws -> URL {
+        let app = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/\(folder)/SpreadPaper.app")
         try write(version: version, to: app)
         return app
     }
@@ -32,11 +32,24 @@ struct InstalledUpdateTests {
         #expect(InstalledUpdate.version(ofAppAt: app) == "1.15.0")
     }
 
-    @Test func onlyANewerCopyWaitsForARestart() {
-        #expect(InstalledUpdate.waiting(onDisk: "1.15.0", running: "1.14.0") == "1.15.0")
-        #expect(InstalledUpdate.waiting(onDisk: "1.14.0", running: "1.14.0") == nil)
-        #expect(InstalledUpdate.waiting(onDisk: "1.13.0", running: "1.14.0") == nil)
-        #expect(InstalledUpdate.waiting(onDisk: nil, running: "1.14.0") == nil)
+    // An old build in another folder opened instead of the new one in Applications.
+    @Test func findsTheNewestCopyThatIsNewer() throws {
+        let old = try makeApp(version: "1.8.0", in: "Build")
+        let new = try makeApp(version: "1.15.0")
+        let newer = try makeApp(version: "1.16.0")
+        let missing = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).app")
+        defer { for app in [old, new, newer] { try? FileManager.default.removeItem(at: app) } }
+
+        let copies = [old, newer, missing, new]
+        #expect(InstalledUpdate.newerCopy(among: copies, running: "1.8.0") == InstalledCopy(url: newer, version: "1.16.0"))
+        #expect(InstalledUpdate.newerCopy(among: [old, new], running: "1.15.0") == nil)
+        #expect(InstalledUpdate.newerCopy(among: [], running: "1.15.0") == nil)
+    }
+
+    @Test func aCopyInTheTrashIsNotInstalled() throws {
+        let trashed = try makeApp(version: "1.15.0", in: ".Trash")
+        defer { try? FileManager.default.removeItem(at: trashed) }
+        #expect(InstalledUpdate.newerCopy(among: [trashed], running: "1.14.0") == nil)
     }
 
     @Test func confirmsAnUpdateOnceAndNeverAFreshInstall() {

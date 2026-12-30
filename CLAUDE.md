@@ -56,7 +56,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Views/MacWallpaperPicker.swift** — Overlay with Apple's wallpapers that are on this Mac, opened from the wizard and the editor
 - **Views/FindWallpaperLink.swift** — Link under the image pickers in the wizard and the empty editor, to the website's wallpaper size calculator
 - **Views/StarBanner.swift** — Gallery banner asking for a GitHub star after two wallpapers went up on every display. Either button retires it, and any other banner goes first
-- **Views/UpdateBanner.swift** — `UpdateNotice` (pure, unit-tested), which picks the one update message the gallery shows: macOS blocked the new copy, restart into it, updated, or a new version is out. "Later" hides the last one for three days; the sidebar button stays
+- **Views/UpdateBanner.swift** — `UpdateNotice` (pure, unit-tested), which picks the one update message the gallery shows: macOS blocked the new copy, restart into it, an old copy was opened, updated, or a new version is out. "Later" hides the last one for three days; the sidebar button stays
 - **Views/SpaceRunBanner.swift** — Gallery banner counting the desktops an applied wallpaper has reached, with a Stop button, while `SpaceFollower` runs
 - **Views/LegacyImport.swift** — Gallery banner offering to bring in wallpapers an earlier version saved, plus the folder picker both it and Settings run
 
@@ -83,7 +83,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Services/MacWallpapers.swift** — Finds Apple's wallpapers that are full-size images: the ones macOS ships and the ones it downloaded, leaving out the `.madesktop` placeholders. Pure over its folders and unit-tested
 - **Services/ImageFileFilter.swift** — Keeps only local image file URLs from a drop
 - **Services/UpdateChecker.swift** — Fetches the latest GitHub release, compares versions, parses CHANGELOG.md for the version and date of each release header, read at the release tag and falling back to `main`. Note bodies are never read, so the Updates tab lists versions and links out to GitHub. Non-2xx replies become a `GitHubStatusError` with plain UI copy
-- **Services/InstalledUpdate.swift** — Reads the version of the bundle on disk, which runs ahead of this process once the user drags a newer copy over it: macOS only brings the running process forward, so `UpdateChecker.restart()` opens the new copy and quits. Also tells an update from a fresh install, and spots a Homebrew install. Pure and unit-tested
+- **Services/InstalledUpdate.swift** — Finds a newer copy of the app on this Mac than the one running: Homebrew replaces the app while it is open, and Spotlight or Siri can open an old copy left in another folder. `UpdateChecker.restart()` opens the newer one by path and quits. Finder refuses to replace an app that is open, which is why the download button quits too. Also tells an update from a fresh install, and spots a Homebrew install. Pure and unit-tested
 - **Services/SemanticVersion.swift** — semver 2.0 parsing and ordering; unparseable versions never report an update
 - **Services/NSImage+PixelSize.swift** — True pixel size of an `NSImage`, not its point size
 

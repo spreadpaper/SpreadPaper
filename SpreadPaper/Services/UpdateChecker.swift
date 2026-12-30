@@ -102,8 +102,8 @@ class UpdateChecker {
     var lastCheckDate: Date?
     var error: String?
     var changelog: [ChangelogEntry] = []
-    /// Newer version already in place on disk, which only a restart opens.
-    private(set) var waitingVersion: String?
+    /// Newer copy already on this Mac, which only a restart opens.
+    private(set) var waitingCopy: InstalledCopy?
     /// True once macOS refused to open that version.
     private(set) var isRestartBlocked = false
     private(set) var isRestarting = false
@@ -184,25 +184,36 @@ class UpdateChecker {
         return now.timeIntervalSince(last) >= (failed ? retryInterval : checkInterval)
     }
 
-    /// Notes whether a newer copy took this one's place on disk.
-    func refreshWaitingVersion() {
-        let onDisk = InstalledUpdate.version(ofAppAt: Bundle.main.bundleURL)
-        let waiting = InstalledUpdate.waiting(onDisk: onDisk, running: currentVersion)
-        guard waiting != waitingVersion else { return }
-        waitingVersion = waiting
+    /// Notes whether a newer copy took this one's place, or sits in another folder.
+    func refreshWaitingCopy() {
+        let identifier = Bundle.main.bundleIdentifier ?? ""
+        let copies = [Bundle.main.bundleURL] + NSWorkspace.shared.urlsForApplications(withBundleIdentifier: identifier)
+        let waiting = InstalledUpdate.newerCopy(among: copies, running: currentVersion)
+        guard waiting != waitingCopy else { return }
+        waitingCopy = waiting
         isRestartBlocked = false
     }
 
-    /// Opens the copy on disk and quits this one once the new one runs.
+    /// The message about the newer copy, or nil without one.
+    var restartNotice: UpdateNotice? {
+        guard let waitingCopy else { return nil }
+        if isRestartBlocked { return .blocked(version: waitingCopy.version) }
+        let running = Bundle.main.bundleURL.standardizedFileURL
+        guard waitingCopy.url.standardizedFileURL != running else { return .restart(version: waitingCopy.version) }
+        return .oldCopy(newVersion: waitingCopy.version, folder: running.deletingLastPathComponent().path)
+    }
+
+    /// Opens the newer copy by its path, since the bundle identifier can lead back to an older
+    /// one, and quits this one once the new one runs.
     /// When macOS refuses it, this one stays open to say what to do.
     func restart() async {
-        guard !isRestarting else { return }
+        guard !isRestarting, let copy = waitingCopy else { return }
         isRestarting = true
         defer { isRestarting = false }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         do {
-            let app = try await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration)
+            let app = try await NSWorkspace.shared.openApplication(at: copy.url, configuration: configuration)
             guard app.processIdentifier != ProcessInfo.processInfo.processIdentifier, !app.isTerminated else {
                 isRestartBlocked = true
                 return
@@ -215,7 +226,7 @@ class UpdateChecker {
     }
 
     /// Opens Privacy & Security, where the new version can be allowed, and quits.
-    /// Allowing it opens the app, which would bring this process forward if it still ran.
+    /// Allowing it opens the app, and this old one should not sit next to it.
     func allowBlockedVersion() {
         let settings = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security")!
         NSWorkspace.shared.open(settings)
@@ -254,11 +265,10 @@ class UpdateChecker {
         return latest > current
     }
 
-    /// Hands the release's DMG to the browser, if the release has one.
-    func downloadDMG() {
-        if let urlString = updateInfo?.dmgUrl, let url = URL(string: urlString) {
-            NSWorkspace.shared.open(url)
-        }
+    /// Hands the release's DMG to the browser. False when there is none or no browser took it.
+    func downloadDMG() -> Bool {
+        guard let urlString = updateInfo?.dmgUrl, let url = URL(string: urlString) else { return false }
+        return NSWorkspace.shared.open(url)
     }
 
     // MARK: - Private Methods
