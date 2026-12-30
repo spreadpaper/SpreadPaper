@@ -79,7 +79,7 @@ struct MacWallpapersTests {
         let found = MacWallpapers.videos(in: [best, lesser], manifests: [manifest])
         #expect(Set(found.map(\.name)) == ["Tahoe Day", "Goa Beaches"])
         #expect(found.count == 2)
-        #expect(found.allSatisfy(\.isVideo))
+        #expect(found.allSatisfy { $0.isVideo })
         #expect(found.first { $0.name == "Tahoe Day" }?.url.deletingLastPathComponent().lastPathComponent == best.lastPathComponent)
     }
 
