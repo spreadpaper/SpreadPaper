@@ -132,6 +132,8 @@ struct WizardView: View {
             } isTargeted: { targeted in
                 isDropTargeted = targeted
             }
+
+            FindWallpaperLink()
         }
     }
 

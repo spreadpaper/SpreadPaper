@@ -77,6 +77,7 @@ struct EditorCanvasView: View {
                             .foregroundStyle(Color.cdTextSecondary)
                         Button("Browse Files", action: onSelectImage)
                             .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
+                        FindWallpaperLink()
                     }
                 }
 
