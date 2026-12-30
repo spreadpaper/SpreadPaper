@@ -10,6 +10,8 @@ struct MacWallpaperPicker: View {
 
     /// Nil until the folders have been read.
     @State private var wallpapers: [MacWallpaper]?
+    /// Name of a wallpaper whose file could not be read.
+    @State private var unreadable: String?
     @Environment(\.openURL) private var openURL
 
     private static let wallpaperSettings = URL(
@@ -21,7 +23,7 @@ struct MacWallpaperPicker: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
                     PickerHeading(eyebrow: "From your Mac", title: "Use a macOS wallpaper.")
-                    Text("Spread one of Apple's wallpapers across your displays. Missing one? Pick it in System Settings first, so macOS downloads it.")
+                    Text("These are on your Mac, ready to spread across your displays. Missing one? Pick it in System Settings first, so macOS downloads it. Sequoia and Macintosh can't be spread, because macOS draws them live and has no picture of them.")
                         .font(.cd(.body))
                         .foregroundStyle(Color.cdTextSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -36,6 +38,11 @@ struct MacWallpaperPicker: View {
                 HStack(spacing: 10) {
                     Button("Get more in System Settings") { openURL(Self.wallpaperSettings) }
                         .buttonStyle(CoolDarkButtonStyle())
+                    if let unreadable {
+                        Text("Couldn't open \(unreadable). Pick it again in System Settings, then try once more.")
+                            .font(.cd(.callout))
+                            .foregroundStyle(Color.cdTextSecondary)
+                    }
                     Spacer()
                     Button("Cancel", action: onCancel)
                         .buttonStyle(CoolDarkButtonStyle())
@@ -69,7 +76,7 @@ struct MacWallpaperPicker: View {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) {
                         ForEach(wallpapers) { wallpaper in
-                            MacWallpaperTile(wallpaper: wallpaper) { onPick(wallpaper.url) }
+                            MacWallpaperTile(wallpaper: wallpaper) { pick(wallpaper) }
                         }
                     }
                     .frame(width: max(geo.size.width - 64, 0))
@@ -87,6 +94,17 @@ struct MacWallpaperPicker: View {
         }
     }
 
+    /// Hands on the image. A moving wallpaper takes a moment, for its still to be made.
+    private func pick(_ wallpaper: MacWallpaper) {
+        Task {
+            if let file = await Task.detached(operation: { await wallpaper.imageFile() }).value {
+                onPick(file)
+            } else {
+                unreadable = wallpaper.name
+            }
+        }
+    }
+
     /// Reads the folders off the main actor.
     private func load() async {
         wallpapers = await Task.detached { MacWallpapers.available() }.value
@@ -99,15 +117,22 @@ private struct MacWallpaperTile: View {
     let onPick: () -> Void
 
     @State private var thumbnail: CGImage?
+    @State private var failed = false
 
     var body: some View {
-        PickerTile(image: thumbnail, title: wallpaper.name, detail: "macOS", onPick: onPick)
+        PickerTile(
+            image: thumbnail,
+            title: wallpaper.name,
+            detail: wallpaper.isVideo ? "Still from a moving wallpaper" : "macOS",
+            failed: failed,
+            onPick: onPick
+        )
             .aspectRatio(16 / 10, contentMode: .fit)
-            .task(id: wallpaper.thumbnailURL) {
-                let url = wallpaper.thumbnailURL
-                thumbnail = await Task.detached {
-                    ThumbnailRenderer.thumbnail(for: url, maxPixelSize: 640, flipped: false)
-                }.value
+            .task(id: wallpaper.id) {
+                let picture = await Task.detached { await wallpaper.thumbnail(maxPixelSize: 640) }.value
+                guard !Task.isCancelled else { return }
+                thumbnail = picture
+                failed = picture == nil
             }
     }
 }
