@@ -7,19 +7,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Set by the main window, which owns the manager and can open another one.
     var manager: WallpaperManager?
     var openMainWindow: (() -> Void)?
+    /// True from the main window opening until it closes, also while it is hidden or minimised.
+    var isMainWindowOpen = false
+    private var quitAfterApply: Task<Void, Never>?
 
     /// Quits with the last window, since Finder can't replace an app that is still open.
     /// Stays while a wallpaper is going up or still has desktops to reach.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         guard let manager else { return true }
-        return !manager.isApplying && manager.spaceFollower.run == nil
+        if manager.isApplying {
+            quitOnceApplied(manager)
+            return false
+        }
+        return manager.spaceFollower.run == nil
     }
 
-    /// Brings the window back when the app kept running without one.
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        guard !hasVisibleWindows, !sender.windows.contains(where: \.isMiniaturized), let openMainWindow else {
-            return true
+    /// Quits after the wallpaper is up, unless a window came back or other desktops still
+    /// wait for it. `SpaceFollower` quits by itself once those are done.
+    private func quitOnceApplied(_ manager: WallpaperManager) {
+        quitAfterApply?.cancel()
+        quitAfterApply = Task {
+            while manager.isApplying {
+                try? await Task.sleep(for: .milliseconds(500))
+                if Task.isCancelled { return }
+            }
+            guard manager.spaceFollower.run == nil, !SpaceFollower.hasOpenWindow else { return }
+            NSApp.terminate(nil)
         }
+    }
+
+    /// Brings the main window back when the app kept running without it. Settings can be the
+    /// only window left, so `hasVisibleWindows` doesn't answer that.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard !isMainWindowOpen, let openMainWindow else { return true }
         openMainWindow()
         return false
     }
@@ -75,12 +95,14 @@ struct SpreadPaperApp: App {
                 Analytics.shared.track(.appOpened(displayCount: manager.connectedScreens.count))
             }
             .onAppear {
+                appDelegate.isMainWindowOpen = true
                 appDelegate.manager = manager
                 appDelegate.openMainWindow = { openWindow(id: Self.mainWindowID) }
                 if !settings.hasCompletedWizard {
                     navigation.route = .wizard
                 }
             }
+            .onDisappear { appDelegate.isMainWindowOpen = false }
         }
         .windowStyle(.hiddenTitleBar)
         .commands {
