@@ -1,0 +1,77 @@
+name: Reply to a discussion
+
+# Posts one comment on a discussion as the SpreadPaper Community Manager app.
+# The app trusts this file on main and nothing else, so there is no key to store:
+# the job trades its own identity token for one that lasts an hour at most.
+# Keep the filename and the trigger the same, or the app stops trusting it.
+on:
+  workflow_dispatch:
+    inputs:
+      discussion:
+        description: Discussion number
+        required: true
+        type: string
+      body:
+        description: The reply, in Markdown
+        required: true
+        type: string
+      reply_to:
+        description: Node ID of the comment to answer (DC_...), empty for a new comment
+        required: false
+        type: string
+
+permissions: {}
+
+jobs:
+  reply:
+    name: Post the reply
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Sign in as the app
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.COMMUNITY_APP_CLIENT_ID }}
+          permission-discussions: write
+
+      # The inputs reach the script as environment variables, so text in a reply
+      # is never run as a command.
+      - name: Post
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          DISCUSSION: ${{ inputs.discussion }}
+          BODY: ${{ inputs.body }}
+          REPLY_TO: ${{ inputs.reply_to }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$DISCUSSION" =~ ^[0-9]+$ ]]; then
+            echo "::error::The discussion must be a number."
+            exit 1
+          fi
+          if [ -z "${BODY//[[:space:]]/}" ]; then
+            echo "::error::The reply is empty."
+            exit 1
+          fi
+
+          id=$(gh api graphql \
+            -f owner="${GITHUB_REPOSITORY%/*}" \
+            -f name="${GITHUB_REPOSITORY#*/}" \
+            -F number="$DISCUSSION" \
+            -f query='query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) { discussion(number: $number) { id } }
+            }' --jq '.data.repository.discussion.id')
+
+          args=(-f discussion="$id" -f body="$BODY")
+          if [ -n "$REPLY_TO" ]; then
+            args+=(-f replyTo="$REPLY_TO")
+          fi
+          gh api graphql "${args[@]}" \
+            -f query='mutation($discussion: ID!, $body: String!, $replyTo: ID) {
+              addDiscussionComment(input: {discussionId: $discussion, body: $body, replyToId: $replyTo}) {
+                comment { url }
+              }
+            }' --jq '.data.addDiscussionComment.comment.url' | tee -a "$GITHUB_STEP_SUMMARY"
