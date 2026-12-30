@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.16.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.15.0...v1.16.0) (2026-12-30)
+
+
+### Features
+
+* send usage counts through spreadpaper.app ([#206](https://github.com/spreadpaper/SpreadPaper/issues/206)) ([e96c57a](https://github.com/spreadpaper/SpreadPaper/commit/e96c57af9c631bb54a62e59a31a21cf261ccaad1))
+* spread Tahoe and the landscapes you downloaded ([#207](https://github.com/spreadpaper/SpreadPaper/issues/207)) ([de7b42d](https://github.com/spreadpaper/SpreadPaper/commit/de7b42da44f85ab7f41ccca1e99216477487a252))
+
 ## [1.15.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.14.0...v1.15.0) (2026-12-30)
 
 
