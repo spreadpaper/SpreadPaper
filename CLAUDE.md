@@ -15,6 +15,8 @@ xcodebuild -scheme SpreadPaper -configuration Debug build       # CLI build
 xcodebuild test -scheme SpreadPaper -destination 'platform=macOS'   # Swift Testing suites in SpreadPaperTests/
 ```
 
+Debug builds have their own bundle identifier, `com.cattlea.SpreadPaper.debug`, so macOS never opens one in place of the installed app. That also gives them their own sandbox container: they start with an empty gallery and leave the installed app's wallpapers alone.
+
 **App icon:** `design/make-icon.swift` renders `design/app-icon-source.png` into every size in `SpreadPaper/Assets.xcassets/AppIcon.appiconset/`.
 
 ## Architecture
