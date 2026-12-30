@@ -6,18 +6,25 @@ import os
 private nonisolated let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "SpreadPaper", category: "migration")
 
 /// Copies a library written by an earlier version into the app's own folder.
-/// Runs once, on a folder the user picked, then records that.
+/// Works on a folder the user picked, and records only what really arrived.
 /// Never removes anything from the source.
 enum LegacyDataMigration {
-    /// UserDefaults key recording that the import has already happened.
+    /// UserDefaults key recording that an import happened, which retires the banner.
+    /// It can be set while the earlier library was never copied, so it says nothing about removal.
     nonisolated static let completedKey = "legacyDataMigrationCompleted"
+
+    /// UserDefaults key recording that every wallpaper in the earlier library was seen to arrive.
+    nonisolated static let verifiedKey = "legacyLibraryVerified"
+
+    /// UserDefaults key listing the ids of the wallpapers that arrived.
+    /// One deleted here afterwards still counts, so its source can go too.
+    nonisolated static let arrivedIDsKey = "legacyImportedPresetIDs"
 
     /// UserDefaults key recording that the banner was waved away for good.
     nonisolated static let bannerSuppressedKey = "legacyImportBannerSuppressed"
 
     /// What a single copy attempt did.
     enum Outcome: Equatable {
-        case alreadyCompleted
         case destinationAlreadyPopulated
         case legacyMissing
         case legacyUnreadable
@@ -48,15 +55,25 @@ enum LegacyDataMigration {
     }
 
     /// Whether the import is still worth offering somewhere findable.
-    /// True once a library is there and has not arrived yet.
-    nonisolated static func canOffer(completed: Bool, legacyExists: Bool) -> Bool {
-        !completed && legacyExists
+    /// True until every wallpaper in the earlier library was seen to arrive.
+    nonisolated static func canOffer(verified: Bool, legacyExists: Bool) -> Bool {
+        !verified && legacyExists
     }
 
     /// Whether the earlier library can be cleared away now.
     /// Only once its wallpapers are safely here.
-    nonisolated static func canRemove(completed: Bool, legacyExists: Bool) -> Bool {
-        completed && legacyExists
+    nonisolated static func canRemove(verified: Bool, legacyExists: Bool) -> Bool {
+        verified && legacyExists
+    }
+
+    /// Whether every wallpaper in `url` has been brought in at some point.
+    /// A record that cannot be read counts as no.
+    nonisolated static func hasArrived(libraryAt url: URL, defaults: UserDefaults) -> Bool {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let presets = decodedPresets(in: url) else { return false }
+        let arrived = Set(defaults.stringArray(forKey: arrivedIDsKey) ?? [])
+        return presets.allSatisfy { arrived.contains($0.id.uuidString) }
     }
 
     /// Whether these two names point at the same folder on disk.
@@ -75,11 +92,15 @@ enum LegacyDataMigration {
     }
 
     /// Moves a library the user picked to the Trash, where it can be fetched back.
-    /// The folder named by `inUse` is refused, whatever the user picked.
-    /// Records that nothing is left to bring in.
+    /// The folder named by `inUse` is refused, whatever the user picked,
+    /// and so is one holding a wallpaper that never arrived here.
     static func removeLibrary(at url: URL, inUse: URL, defaults: UserDefaults) async -> Bool {
         guard !isSameFolder(url, inUse) else {
             logger.error("Refused to move the folder in use to the Trash")
+            return false
+        }
+        guard hasArrived(libraryAt: url, defaults: defaults) else {
+            logger.error("Refused to move wallpapers that were never imported to the Trash")
             return false
         }
 
@@ -95,15 +116,16 @@ enum LegacyDataMigration {
             logger.error("Moving the legacy library to the Trash failed")
             return false
         }
-
-        defaults.set(true, forKey: completedKey)
         return true
     }
 
-    /// Brings the library in `source` into `destination` and records that it arrived.
+    /// Brings the library in `source` into `destination` and records what arrived.
     /// Wallpapers already in `destination` are kept; only unseen ones are added.
-    /// A folder holding no library changes nothing.
-    nonisolated static func importLibrary(from source: URL, destination: URL, defaults: UserDefaults) -> ImportOutcome {
+    /// A folder holding no library changes nothing. Importing again fills in what is missing.
+    /// Only `legacyRoot`, the library the app offers by itself, can be recorded as fully here.
+    nonisolated static func importLibrary(
+        from source: URL, destination: URL, defaults: UserDefaults, legacyRoot: URL = defaultLegacyRoot()
+    ) -> ImportOutcome {
         // A folder picked in the open panel is readable without this call, which then answers false.
         // Starting the scope anyway covers the folders that do hand one out, for the whole copy.
         let scoped = source.startAccessingSecurityScopedResource()
@@ -113,15 +135,19 @@ enum LegacyDataMigration {
         guard fm.fileExists(atPath: source.appending(path: PresetStore.filename).path) else {
             return .noWallpapersFound
         }
+        // Without a readable record there is no telling what should arrive.
+        guard let incoming = decodedPresets(in: source) else { return .unreadable }
 
         guard fm.fileExists(atPath: destination.appending(path: PresetStore.filename).path) else {
-            switch run(legacyRoot: source, destination: destination, defaults: defaults) {
+            switch run(legacyRoot: source, destination: destination) {
             case .migrated:
                 // Counted from what is now on disk, not from what the source claimed.
-                return .imported(count: decodedPresets(in: destination)?.count ?? 0)
+                guard let landed = decodedPresets(in: destination) else { return .unreadable }
+                record(incoming, from: source, in: destination, defaults: defaults, legacyRoot: legacyRoot)
+                return .imported(count: landed.count)
             case .legacyUnreadable:
                 return .unreadable
-            case .alreadyCompleted, .destinationAlreadyPopulated, .legacyMissing:
+            case .destinationAlreadyPopulated, .legacyMissing:
                 return .noWallpapersFound
             }
         }
@@ -131,38 +157,66 @@ enum LegacyDataMigration {
         guard let names = visibleEntries(of: source) else { return .unreadable }
 
         let known = Set(existing.map(\.id))
-        let added = (decodedPresets(in: source) ?? []).filter { !known.contains($0.id) }
+        let added = incoming.filter { !known.contains($0.id) }
         _ = copyEntries(named: names.filter { $0 != PresetStore.filename }, from: source, to: destination)
-        if !added.isEmpty, let merged = try? JSONEncoder().encode(existing + added) {
-            try? merged.write(to: destination.appending(path: PresetStore.filename), options: .atomic)
+        if !added.isEmpty {
+            do {
+                try JSONEncoder().encode(existing + added)
+                    .write(to: destination.appending(path: PresetStore.filename), options: .atomic)
+            } catch {
+                logger.error("Saving the imported wallpapers failed: \(error, privacy: .public)")
+                return .unreadable
+            }
         }
 
-        defaults.set(true, forKey: completedKey)
+        record(incoming, from: source, in: destination, defaults: defaults, legacyRoot: legacyRoot)
         logger.notice("Imported \(added.count, privacy: .public) wallpapers alongside \(existing.count, privacy: .public) already here")
         return .imported(count: added.count)
     }
 
-    /// Copies every visible entry of `legacyRoot` into `destination`, once.
+    /// Notes which of `incoming` are now in `destination`, images included.
+    /// The offer to import only ends once all of them are.
+    nonisolated private static func record(
+        _ incoming: [SavedPreset], from source: URL, in destination: URL, defaults: UserDefaults, legacyRoot: URL
+    ) {
+        let fm = FileManager.default
+        let here = Set((decodedPresets(in: destination) ?? []).map(\.id))
+        let arrived = incoming.filter { preset in
+            here.contains(preset.id)
+                && ([preset.imageFilename] + preset.timeVariants.map(\.imageFilename)).allSatisfy { name in
+                    // An image the earlier library had already lost cannot hold the import up.
+                    fm.fileExists(atPath: destination.appending(path: name).path)
+                        || !fm.fileExists(atPath: source.appending(path: name).path)
+                }
+        }
+
+        let known = Set(defaults.stringArray(forKey: arrivedIDsKey) ?? [])
+        defaults.set(known.union(arrived.map(\.id.uuidString)).sorted(), forKey: arrivedIDsKey)
+
+        guard arrived.count == incoming.count else {
+            logger.error("\(incoming.count - arrived.count, privacy: .public) wallpapers did not arrive")
+            return
+        }
+        defaults.set(true, forKey: completedKey)
+        if isSameFolder(source, legacyRoot) { defaults.set(true, forKey: verifiedKey) }
+    }
+
+    /// Copies every visible entry of `legacyRoot` into `destination`.
     /// Skips entirely when `destination` already holds a presets file.
     /// Throws nothing: an unreadable root is a no-op.
     @discardableResult
-    nonisolated static func run(legacyRoot: URL, destination: URL, defaults: UserDefaults) -> Outcome {
-        guard !defaults.bool(forKey: completedKey) else { return .alreadyCompleted }
-
+    nonisolated static func run(legacyRoot: URL, destination: URL) -> Outcome {
         let fm = FileManager.default
         guard !fm.fileExists(atPath: destination.appending(path: PresetStore.filename).path) else {
-            defaults.set(true, forKey: completedKey)
             return .destinationAlreadyPopulated
         }
 
         var isDirectory: ObjCBool = false
         guard fm.fileExists(atPath: legacyRoot.path, isDirectory: &isDirectory), isDirectory.boolValue else {
-            defaults.set(true, forKey: completedKey)
             return .legacyMissing
         }
 
         guard let names = visibleEntries(of: legacyRoot) else {
-            // The flag stays unset so a later attempt that can read the folder still copies it.
             logger.notice("Legacy data directory is not readable; nothing migrated")
             return .legacyUnreadable
         }
@@ -172,7 +226,6 @@ enum LegacyDataMigration {
         let ordered = names.filter { $0 != PresetStore.filename } + names.filter { $0 == PresetStore.filename }
         let result = copyEntries(named: ordered, from: legacyRoot, to: destination)
 
-        defaults.set(true, forKey: completedKey)
         logger.notice("Migrated \(result.copied, privacy: .public) legacy items, \(result.failed, privacy: .public) failed")
         return .migrated(copied: result.copied, failed: result.failed)
     }

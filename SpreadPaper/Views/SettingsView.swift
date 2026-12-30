@@ -83,7 +83,9 @@ private struct GeneralSettingsTab: View {
                     if manager.canRemoveLegacyLibrary {
                         LabeledContent("Remove wallpapers from the earlier version") {
                             Button("Remove…", role: .destructive) {
+                                manager.lastError = nil
                                 folderPendingRemoval = LegacyImportFlow.chooseFolderToRemove(manager: manager)
+                                toastMessage = manager.lastError
                             }
                         }
                     }
@@ -129,6 +131,8 @@ private struct GeneralSettingsTab: View {
             isImporting = false
             if let count {
                 toastMessage = LegacyImportFlow.importedMessage(count: count)
+            } else {
+                toastMessage = manager.lastError
             }
         }
     }
@@ -138,6 +142,8 @@ private struct GeneralSettingsTab: View {
         Task {
             if await manager.removeLegacyLibrary(at: folder) {
                 toastMessage = "Moved to the Trash."
+            } else {
+                toastMessage = manager.lastError
             }
             folderPendingRemoval = nil
         }

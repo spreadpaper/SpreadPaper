@@ -93,6 +93,19 @@ class WallpaperManager {
         return true
     }
 
+    /// True when `url` holds an earlier library and all of its wallpapers have been imported.
+    /// Otherwise the import is offered again, since removing it would lose them.
+    func legacyLibraryCanGo(at url: URL) -> Bool {
+        guard legacyLibraryLooksRight(at: url) else { return false }
+        guard LegacyDataMigration.hasArrived(libraryAt: url, defaults: .standard) else {
+            UserDefaults.standard.set(false, forKey: LegacyDataMigration.verifiedKey)
+            refreshLegacyImportState()
+            lastError = "Some of those wallpapers aren't in SpreadPaper yet. Import them first so you don't lose them."
+            return false
+        }
+        return true
+    }
+
     /// Moves the library the user picked to the Trash and closes the offer.
     /// Reports whether it went.
     @discardableResult
@@ -120,6 +133,7 @@ class WallpaperManager {
         let fm = FileManager.default
         let legacyExists = fm.fileExists(atPath: legacyLibraryURL.path)
         let completed = UserDefaults.standard.bool(forKey: LegacyDataMigration.completedKey)
+        let verified = UserDefaults.standard.bool(forKey: LegacyDataMigration.verifiedKey)
         let suppressed = UserDefaults.standard.bool(forKey: LegacyDataMigration.bannerSuppressedKey)
         needsLegacyImport = LegacyDataMigration.needsImport(
             completed: completed,
@@ -127,8 +141,8 @@ class WallpaperManager {
             legacyExists: legacyExists,
             destinationHasPresets: fm.fileExists(atPath: store.fileURL.path)
         )
-        canOfferLegacyImport = LegacyDataMigration.canOffer(completed: completed, legacyExists: legacyExists)
-        canRemoveLegacyLibrary = LegacyDataMigration.canRemove(completed: completed, legacyExists: legacyExists)
+        canOfferLegacyImport = LegacyDataMigration.canOffer(verified: verified, legacyExists: legacyExists)
+        canRemoveLegacyLibrary = LegacyDataMigration.canRemove(verified: verified, legacyExists: legacyExists)
     }
 
     /// Records which preset is on the desktop and keeps that choice across launches.

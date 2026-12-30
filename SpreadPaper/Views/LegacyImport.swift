@@ -94,15 +94,15 @@ enum LegacyImportFlow {
         )
     }
 
-    /// Asks which folder to throw away, and checks it holds wallpapers.
-    /// Returns nil when the user backs out or picks elsewhere.
+    /// Asks which folder to throw away, and checks its wallpapers were all imported.
+    /// Returns nil when the user backs out, picks elsewhere or would lose one.
     static func chooseFolderToRemove(manager: WallpaperManager) -> URL? {
         guard let url = chooseFolder(
             prompt: "Choose",
             message: "Choose the SpreadPaper folder holding your older wallpapers.",
             startingAt: manager.legacyLibraryURL
         ) else { return nil }
-        return manager.legacyLibraryLooksRight(at: url) ? url : nil
+        return manager.legacyLibraryCanGo(at: url) ? url : nil
     }
 
     /// Confirmation for a finished import, singular or plural.
