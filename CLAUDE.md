@@ -15,6 +15,8 @@ xcodebuild -scheme SpreadPaper -configuration Debug build       # CLI build
 xcodebuild test -scheme SpreadPaper -destination 'platform=macOS'   # Swift Testing suites in SpreadPaperTests/
 ```
 
+Debug builds have their own bundle identifier, `com.cattlea.SpreadPaper.debug`, so macOS never opens one in place of the installed app. That also gives them their own sandbox container: they start with an empty gallery and leave the installed app's wallpapers alone.
+
 **App icon:** `design/make-icon.swift` renders `design/app-icon-source.png` into every size in `SpreadPaper/Assets.xcassets/AppIcon.appiconset/`.
 
 ## Architecture
@@ -80,7 +82,8 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Services/OnlineImageLoader.swift** — The one `URLSession` online photos go through. `RequestPause` holds requests to a server back for as long as its `Retry-After` says
 - **Services/OnlineImageCache.swift** — Result pages (7 days), thumbnails and originals (30 days) in the caches folder, pruned at launch to 500 MB. `CachedImageProvider` puts it in front of any source
 - **Services/PhotoRows.swift** and **Services/DisplayMiniature.swift** — The layout arithmetic of the online picker (pure, unit-tested)
-- **Services/MacWallpapers.swift** — Finds Apple's wallpapers that are full-size images: the ones macOS ships and the ones it downloaded, leaving out the `.madesktop` placeholders. Pure over its folders and unit-tested
+- **Services/MacWallpapers.swift** — Finds Apple's wallpapers that are on this Mac at full size: images macOS ships or downloaded, the light and dark Tahoe images inside a system extension, and downloaded moving landscapes, named by Apple's manifest. Leaves out the `.madesktop` placeholders, and Sequoia and Macintosh, which macOS draws with code. These paths are undocumented, so a missing one adds nothing. Pure over its folders and unit-tested
+- **Services/VideoStill.swift** — First frame of a moving wallpaper as an image file, kept in the caches folder. Unit-tested on a generated video
 - **Services/ImageFileFilter.swift** — Keeps only local image file URLs from a drop
 - **Services/UpdateChecker.swift** — Fetches the latest GitHub release, compares versions, parses CHANGELOG.md for the version and date of each release header, read at the release tag and falling back to `main`. Note bodies are never read, so the Updates tab lists versions and links out to GitHub. Non-2xx replies become a `GitHubStatusError` with plain UI copy
 - **Services/InstalledUpdate.swift** — Finds a newer copy of the app on this Mac than the one running: Homebrew replaces the app while it is open, and Spotlight or Siri can open an old copy left in another folder. `UpdateChecker.restart()` opens the newer one by path and quits. Finder refuses to replace an app that is open, which is why the download button quits too. Also tells an update from a fresh install, and spots a Homebrew install. Pure and unit-tested
@@ -110,7 +113,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 
 ### App Sandbox
 
-Entitlements: sandbox enabled, user-selected read-write file access, read-only access to `~/Library/Application Support/com.apple.mobileAssetDesktop` (where macOS keeps downloaded wallpapers), network client (for update checking, anonymous usage events and the online photo search). App is not code-signed with a paid Apple Developer ID.
+Entitlements: sandbox enabled, user-selected read-write file access, read-only access to `~/Library/Application Support/com.apple.mobileAssetDesktop` and `~/Library/Application Support/com.apple.wallpaper/aerials` (where macOS keeps downloaded wallpapers and moving ones), network client (for update checking, anonymous usage events and the online photo search). App is not code-signed with a paid Apple Developer ID.
 
 A sandboxed build cannot list `~/Library/Application Support/SpreadPaper`, where unsandboxed builds kept their data: `fileExists` succeeds on it, `contentsOfDirectory` fails with `NSCocoaErrorDomain` 257. The user therefore picks that folder in an `NSOpenPanel`, which is what grants access, and `LegacyDataMigration` copies it in. Read-write is what lets the same picked folder be moved to the Trash afterwards.
 

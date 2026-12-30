@@ -85,7 +85,7 @@ Perfect for:
 
 🌄 **Free photos** – Search Unsplash without leaving the app and see each photo across your own displays before you download it
 
-🍎 **macOS wallpapers** – No photo at hand? Spread one of the Apple wallpapers already on your Mac across your displays
+🍎 **macOS wallpapers** – No photo at hand? Spread one of the Apple wallpapers already on your Mac across your displays, including Tahoe and a still of any moving landscape you downloaded
 
 📏 **Bezel compensation** – With two or more displays, set each monitor's frame width so the image lines up across the gaps
 
