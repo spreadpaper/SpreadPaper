@@ -1,14 +1,20 @@
-name: Reply to a discussion
+name: Reply as the community bot
 
-# Posts one comment on a discussion as the SpreadPaper Community Manager app.
+# Posts one comment on a discussion or an issue as the SpreadPaper Community Manager app.
 # The app trusts this file on main and nothing else, so there is no key to store:
 # the job trades its own identity token for one that lasts an hour at most.
 # Keep the filename and the trigger the same, or the app stops trusting it.
 on:
   workflow_dispatch:
     inputs:
-      discussion:
-        description: Discussion number
+      kind:
+        description: What to comment on
+        required: true
+        default: discussion
+        type: choice
+        options: [discussion, issue]
+      number:
+        description: Number of the discussion or issue
         required: true
         type: string
       body:
@@ -16,7 +22,7 @@ on:
         required: true
         type: string
       reply_to:
-        description: Node ID of the comment to answer (DC_...), empty for a new comment
+        description: Node ID of the discussion comment to answer (DC_...), empty for a new comment
         required: false
         type: string
 
@@ -35,21 +41,23 @@ jobs:
         id: app
         uses: actions/create-github-app-token@v3
         with:
-          client-id: ${{ vars.COMMUNITY_APP_CLIENT_ID }}
-          permission-discussions: write
+          client-id: Iv23liJPMYSKDaXhYJEg # public, not a secret
+          permission-discussions: ${{ inputs.kind == 'discussion' && 'write' || '' }}
+          permission-issues: ${{ inputs.kind == 'issue' && 'write' || '' }}
 
       # The inputs reach the script as environment variables, so text in a reply
       # is never run as a command.
       - name: Post
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          DISCUSSION: ${{ inputs.discussion }}
+          KIND: ${{ inputs.kind }}
+          NUMBER: ${{ inputs.number }}
           BODY: ${{ inputs.body }}
           REPLY_TO: ${{ inputs.reply_to }}
         run: |
           set -euo pipefail
-          if ! [[ "$DISCUSSION" =~ ^[0-9]+$ ]]; then
-            echo "::error::The discussion must be a number."
+          if ! [[ "$NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::The discussion or issue must be a number."
             exit 1
           fi
           if [ -z "${BODY//[[:space:]]/}" ]; then
@@ -57,10 +65,16 @@ jobs:
             exit 1
           fi
 
+          if [ "$KIND" = issue ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="$BODY" \
+              --jq .html_url | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           id=$(gh api graphql \
             -f owner="${GITHUB_REPOSITORY%/*}" \
             -f name="${GITHUB_REPOSITORY#*/}" \
-            -F number="$DISCUSSION" \
+            -F number="$NUMBER" \
             -f query='query($owner: String!, $name: String!, $number: Int!) {
               repository(owner: $owner, name: $name) { discussion(number: $number) { id } }
             }' --jq '.data.repository.discussion.id')
