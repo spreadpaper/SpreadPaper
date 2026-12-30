@@ -59,7 +59,11 @@ struct OnlineImagePicker: View {
                         hasNext: previewed != search.images.last,
                         onStep: step,
                         onBack: { show(nil) },
-                        onPick: onPick
+                        onPick: { file in
+                            let provider = provider
+                            Task { await provider.reportUse(of: previewed) }
+                            onPick(file)
+                        }
                     )
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.04)))
                 }
@@ -177,9 +181,9 @@ struct OnlineImagePicker: View {
 
     private var footer: some View {
         HStack {
-            Text("Only photos large enough to fill your displays, from \(minimumWidth) pixels wide")
+            Text("Photos of at least \(minimumWidth) pixels wide")
             Spacer()
-            Text("\(provider.name) sees what you search for")
+            Text("\(provider.name) gets the words you search for")
         }
         .font(.cd(.callout))
         .foregroundStyle(Color.cdTextTertiary)

@@ -87,8 +87,10 @@ struct OnlineImageCacheTests {
 
     @Test func aPauseHoldsRequestsBackUnlessItTakesTooLong() async throws {
         let pause = RequestPause()
-        try await pause.wait(atMost: 0)
-        await pause.begin(seconds: 60)
-        await #expect(throws: ImageProviderError.busy) { try await pause.wait(atMost: 5) }
+        try await pause.wait(for: "a", atMost: 0)
+        await pause.begin(for: "a", seconds: 60)
+        await #expect(throws: ImageProviderError.busy) { try await pause.wait(for: "a", atMost: 5) }
+        // Another server has nothing to do with it.
+        try await pause.wait(for: "b", atMost: 0)
     }
 }

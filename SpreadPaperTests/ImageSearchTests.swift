@@ -31,8 +31,8 @@ struct ImageSearchTests {
     private func image(_ id: Int) -> OnlineImage {
         let url = URL(string: "https://example.org/\(id).jpg")!
         return OnlineImage(
-            id: "\(id)", title: "\(id)", author: "Ana", license: "CC0",
-            pageURL: url, thumbnailURL: url, previewURL: url, fullSizeURL: url, width: 6000, height: 3000
+            id: "\(id)", title: "\(id)", author: "Ana", source: "Fake", authorURL: nil,
+            pageURL: url, thumbnailURL: url, previewURL: url, fullSizeURL: url, useReportURL: nil, width: 6000, height: 3000
         )
     }
 
@@ -105,8 +105,9 @@ struct ImageSearchTests {
 
     @Test func thePhotoWidthFollowsTheDisplaysWithinReason() {
         #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 1440, height: 900)) == 1920)
-        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 5120, height: 1440)) == 5120)
-        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 1692, height: 3008)) == 4512)
-        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 11520, height: 2160)) == 6000)
+        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 5120, height: 1440)) == 4000)
+        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 1692, height: 3008)) == 4000)
+        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 11520, height: 2160)) == 4000)
+        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 3456, height: 1117)) == 3456)
     }
 }
