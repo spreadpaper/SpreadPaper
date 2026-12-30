@@ -135,7 +135,7 @@ Because SpreadPaper is a free, open-source project and not signed with a paid Ap
 
 ## How to Use
 
-1. **First launch** opens a wizard that counts your displays. Drop images on it, browse for them or pick a macOS wallpaper, and it takes you straight to the editor.
+1. **First launch** opens a wizard that counts your displays. Drop images on it, browse for them or pick a macOS wallpaper, and it takes you straight to the editor. No image at hand? Choose **Skip for now** and create a wallpaper later.
 2. **Later launches** open the gallery. Click **New Wallpaper** (⌘N) and pick Static, Light & Dark or Dynamic.
 3. **Position your image** by dragging it on the canvas, and zoom, fit or flip it from the HUD floating over the bottom of the canvas.
 4. **Set the times** on a Dynamic wallpaper by clicking a schedule row in the inspector and choosing when that image starts.
