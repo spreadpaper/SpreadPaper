@@ -103,7 +103,7 @@ Perfect for:
 
 🗄️ **Every desktop** – If you use several Mission Control desktops, turn on **Set the wallpaper on every desktop** in Settings. A wallpaper you apply then goes on each one the first time you switch to it, and SpreadPaper stays open only until they all have it. Off by default
 
-⬇️ **Update checking** – Settings shows new releases with DMG and ZIP download links
+⬇️ **Updates** – SpreadPaper tells you when a new version is out, walks you through installing it and restarts into it
 
 🔒 **Anonymous usage stats** – Shows us which features people use, so we know what to improve. Turn it off in Settings. See [Privacy](#privacy)
 
@@ -131,7 +131,9 @@ Because SpreadPaper is a free, open-source project and not signed with a paid Ap
      ```
 4. **Launch SpreadPaper** normally.
 
-*You only need to do this once. Future launches will work normally.*
+*You only need to do this once per version. Future launches will work normally.*
+
+**Updating by hand?** Quit SpreadPaper (⌘Q) before you replace it. Closing the window leaves it running, and opening the new copy then only brings the old one back. From 1.15 on, SpreadPaper notices the new copy and offers to restart.
 
 > On macOS 15 Sequoia and later, Control-clicking the app and choosing **Open** no longer gets past this warning. Apple removed that shortcut, so use one of the two routes above.
 
