@@ -97,12 +97,13 @@ struct OnlineImagePreview: View {
                         .foregroundStyle(Color.cdDanger)
                 } else {
                     HStack(spacing: 6) {
-                        Link(image.credit, destination: image.pageURL)
-                            .underline()
-                            .tint(Color.cdTextSecondary)
-                            .pointerStyle(.link)
-                            .lineLimit(1)
-                        Text(verbatim: "·  \(image.width)×\(image.height)")
+                        // The limit has to sit on the text; a link ignores it.
+                        Link(destination: image.pageURL) {
+                            Text(verbatim: image.credit).underline().lineLimit(1)
+                        }
+                        .tint(Color.cdTextSecondary)
+                        .pointerStyle(.link)
+                        Text(verbatim: "· \(image.width)×\(image.height)")
                             .monospacedDigit()
                             .fixedSize()
                     }

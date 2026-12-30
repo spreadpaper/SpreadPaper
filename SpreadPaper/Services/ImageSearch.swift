@@ -38,9 +38,11 @@ final class ImageSearch {
         self.retryDelays = retryDelays
     }
 
-    /// Width a photo needs to cover displays that span `canvasWidth` points.
-    static func minimumWidth(forCanvas canvasWidth: CGFloat) -> Int {
-        min(max(Int(canvasWidth), widthRange.lowerBound), widthRange.upperBound)
+    /// Width a photo needs to cover displays that span `canvas` points. Tall
+    /// arrangements ask for more, because a 3:2 photo has to reach their full height.
+    static func minimumWidth(forCanvas canvas: CGSize) -> Int {
+        let needed = max(canvas.width, canvas.height * 1.5)
+        return min(max(Int(needed), widthRange.lowerBound), widthRange.upperBound)
     }
 
     /// Drops the current results and fetches the first page for `query`.

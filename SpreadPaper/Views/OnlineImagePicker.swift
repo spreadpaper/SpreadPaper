@@ -34,7 +34,7 @@ struct OnlineImagePicker: View {
     }
 
     private var minimumWidth: Int {
-        ImageSearch.minimumWidth(forCanvas: displays.reduce(CGRect.null) { $0.union($1) }.width)
+        ImageSearch.minimumWidth(forCanvas: displays.reduce(CGRect.null) { $0.union($1) }.size)
     }
 
     var body: some View {
@@ -68,6 +68,8 @@ struct OnlineImagePicker: View {
         .task(id: request) {
             // Waits for a pause in the typing, so a word is one search.
             if !request.query.isEmpty {
+                // One Latin letter matches everything; one Chinese character can be a word.
+                if request.query.count == 1, request.query.allSatisfy(\.isASCII) { return }
                 try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled else { return }
             }
@@ -154,7 +156,7 @@ struct OnlineImagePicker: View {
 
     private var footer: some View {
         HStack {
-            Text("At least \(minimumWidth) pixels wide, to suit your displays")
+            Text("Only photos large enough to fill your displays, from \(minimumWidth) pixels wide")
             Spacer()
             Text("\(provider.name) sees what you search for")
         }
@@ -175,28 +177,31 @@ struct OnlineImagePicker: View {
             width: width, height: Self.rowHeight, spacing: Self.spacing
         )
         return ScrollView {
-            LazyVStack(alignment: .leading, spacing: Self.spacing) {
-                ForEach(rows) { row in
-                    HStack(spacing: Self.spacing) {
-                        ForEach(images[row.items]) { image in
-                            OnlineImageTile(image: image) { show(image) }
-                                .frame(
-                                    width: PhotoRows.aspect(width: image.width, height: image.height) * row.height,
-                                    height: row.height
-                                )
-                                .onAppear { search.loadMore(after: image) }
+            // One stack, because a scroll view leaves out what follows a lazy one.
+            VStack(spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: Self.spacing) {
+                    ForEach(rows) { row in
+                        HStack(spacing: Self.spacing) {
+                            ForEach(images[row.items]) { image in
+                                OnlineImageTile(image: image) { show(image) }
+                                    .frame(
+                                        width: PhotoRows.aspect(width: image.width, height: image.height) * row.height,
+                                        height: row.height
+                                    )
+                                    .onAppear { search.loadMore(after: image) }
+                            }
                         }
                     }
                 }
-            }
-            .padding(.horizontal, Self.margin)
-            // Room for a tile that grows under the pointer.
-            .padding(.top, 6)
-
-            status(width: width)
                 .padding(.horizontal, Self.margin)
-                .padding(.vertical, Self.spacing)
-                .frame(maxWidth: .infinity, minHeight: images.isEmpty ? height : 0, alignment: images.isEmpty ? .top : .center)
+                // Room for a tile that grows under the pointer.
+                .padding(.top, 6)
+
+                status(width: width)
+                    .padding(.horizontal, Self.margin)
+                    .padding(.vertical, Self.spacing)
+                    .frame(maxWidth: .infinity, minHeight: images.isEmpty ? height : 0, alignment: images.isEmpty ? .top : .center)
+            }
         }
         // A new search starts at the top again.
         .id(request)

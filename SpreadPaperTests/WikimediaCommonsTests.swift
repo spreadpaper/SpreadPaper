@@ -33,16 +33,15 @@ struct WikimediaCommonsTests {
     }
 
     @Test func aSearchAsksForLargeAssessedPhotos() {
-        let parameters = query(WikimediaCommons.searchURL(" night sky ", minimumWidth: 5120, cursor: "40"))
+        let parameters = query(WikimediaCommons.searchURL("night sky", minimumWidth: 5120, cursor: "40"))
         #expect(parameters["gsrsearch"]?.hasPrefix("night sky haswbstatement:P6731=") == true)
         #expect(parameters["gsrsearch"]?.contains("filew:>5119") == true)
         #expect(parameters["gsroffset"] == "40")
     }
 
-    @Test func anEmptySearchShowsTheStartingSetFromTheFirstPage() {
-        let parameters = query(WikimediaCommons.searchURL("  ", minimumWidth: 1920, cursor: nil))
-        #expect(parameters["gsrsearch"]?.hasPrefix(WikimediaCommons.startingQuery) == true)
-        #expect(parameters["gsroffset"] == nil)
+    @Test func anEmptySearchStaysOffline() async throws {
+        let commons = WikimediaCommons(fetch: { _ in throw URLError(.notConnectedToInternet) })
+        #expect(try await commons.search("  ", minimumWidth: 1920, cursor: nil).next == nil)
     }
 
     @Test func aPreviewIsTheLargerThumbnail() throws {
@@ -87,12 +86,21 @@ struct WikimediaCommonsTests {
         let commons = WikimediaCommons(fetch: { url in
             (Data(), HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
         })
-        await #expect(throws: expected) { try await commons.search("", minimumWidth: 1920, cursor: nil) }
+        await #expect(throws: expected) { try await commons.search("sea", minimumWidth: 1920, cursor: nil) }
     }
 
     @Test func theAuthorLosesItsMarkup() {
         let html = #"<bdi><a href="//x" title="User:A">Tom &amp; Ana</a></bdi>"# + "\n"
         #expect(WikimediaCommons.plainText(html) == "Tom & Ana")
+    }
+
+    @Test(arguments: [
+        ("Alchemist-hp (<a>talk</a>) (<a>www.pse-mendelejew.de</a>)", "Alchemist-hp"),
+        ("Julian Herzog (<a>Website</a>)", "Julian Herzog"),
+        ("Ximonic (Simo Räsänen)", "Ximonic (Simo Räsänen)"),
+    ])
+    func theAuthorLosesWikiLinks(html: String, name: String) {
+        #expect(WikimediaCommons.author(from: html) == name)
     }
 
     @Test func anOverlongAuthorFieldFallsBackToTheUploader() throws {

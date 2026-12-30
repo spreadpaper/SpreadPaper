@@ -72,7 +72,8 @@ nonisolated enum ImageProviders {
 }
 
 /// Remembers every page of results for a week, so a search that was done before
-/// costs the provider nothing. Failures are not kept.
+/// costs the provider nothing. Failures are not kept. While the provider is busy,
+/// an older page stands in.
 nonisolated struct CachedImageProvider: ImageProvider {
     let source: any ImageProvider
     var cache = OnlineImageCache.searches
@@ -83,11 +84,19 @@ nonisolated struct CachedImageProvider: ImageProvider {
     func search(_ query: String, minimumWidth: Int, cursor: String?) async throws -> ImagePage {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let key = [source.id, words, "\(minimumWidth)", cursor ?? ""].joined(separator: "|")
-        if let data = cache.data(for: key), let page = try? JSONDecoder().decode(ImagePage.self, from: data) {
+        if let page = page(for: key) { return page }
+        do {
+            let page = try await source.search(words, minimumWidth: minimumWidth, cursor: cursor)
+            if !words.isEmpty, let data = try? JSONEncoder().encode(page) { cache.store(data, for: key) }
             return page
+        } catch ImageProviderError.busy {
+            // Last month's photos beat an apology.
+            guard let old = page(for: key, ofAnyAge: true) else { throw ImageProviderError.busy }
+            return old
         }
-        let page = try await source.search(words, minimumWidth: minimumWidth, cursor: cursor)
-        if let data = try? JSONEncoder().encode(page) { cache.store(data, for: key) }
-        return page
+    }
+
+    private func page(for key: String, ofAnyAge: Bool = false) -> ImagePage? {
+        cache.data(for: key, ofAnyAge: ofAnyAge).flatMap { try? JSONDecoder().decode(ImagePage.self, from: $0) }
     }
 }

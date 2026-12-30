@@ -132,7 +132,7 @@ struct WizardView: View {
                         .font(.cd(.callout))
                         .foregroundStyle(Color.cdAccent)
                 }
-                .frame(maxWidth: 300)
+                .frame(maxWidth: 344)
                 .padding(.vertical, 28)
                 .background(
                     RoundedRectangle(cornerRadius: 12)

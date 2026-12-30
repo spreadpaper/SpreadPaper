@@ -79,9 +79,10 @@ struct EditorCanvasView: View {
                             .foregroundStyle(Color.cdTextSecondary)
                         Button("Browse Files", action: onSelectImage)
                             .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
-                        HStack(spacing: 10) {
-                            Button("Find a photo online", action: onSearchOnline)
-                            Button("Use a macOS wallpaper", action: onUseMacWallpaper)
+                        // Side by side where the canvas is wide enough, which one upright display is not.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 10) { otherSources }
+                            VStack(spacing: 10) { otherSources }
                         }
                         .buttonStyle(CoolDarkButtonStyle())
                         .padding(.bottom, 8)
@@ -117,6 +118,12 @@ struct EditorCanvasView: View {
             }
         }
         .background(Color.cdCanvasBg)
+    }
+
+    @ViewBuilder
+    private var otherSources: some View {
+        Button("Find a photo online", action: onSearchOnline).fixedSize()
+        Button("Use a macOS wallpaper", action: onUseMacWallpaper).fixedSize()
     }
 
     /// Forwards the image files in a drop; refuses drops that carry none.

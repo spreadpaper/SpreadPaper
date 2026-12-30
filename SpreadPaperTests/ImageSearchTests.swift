@@ -104,8 +104,9 @@ struct ImageSearchTests {
     }
 
     @Test func thePhotoWidthFollowsTheDisplaysWithinReason() {
-        #expect(ImageSearch.minimumWidth(forCanvas: 1440) == 1920)
-        #expect(ImageSearch.minimumWidth(forCanvas: 5120) == 5120)
-        #expect(ImageSearch.minimumWidth(forCanvas: 11520) == 6000)
+        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 1440, height: 900)) == 1920)
+        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 5120, height: 1440)) == 5120)
+        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 1692, height: 3008)) == 4512)
+        #expect(ImageSearch.minimumWidth(forCanvas: CGSize(width: 11520, height: 2160)) == 6000)
     }
 }

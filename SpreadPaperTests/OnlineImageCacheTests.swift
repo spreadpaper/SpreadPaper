@@ -52,6 +52,17 @@ struct OnlineImageCacheTests {
         #expect(await counter.searches.count == 2)
     }
 
+    @Test func anExpiredSearchStandsInWhileTheSourceIsBusy() async throws {
+        let folder = cache().folder
+        let expired = OnlineImageCache(folder: folder, lifetime: 0)
+        let counter = Counter()
+        let working = CachedImageProvider(source: CountingProvider(counter: counter), cache: expired)
+        let busy = CachedImageProvider(source: CountingProvider(counter: counter, failure: .busy), cache: expired)
+        _ = try await working.search("sea", minimumWidth: 1920, cursor: nil)
+        #expect(try await busy.search("sea", minimumWidth: 1920, cursor: nil).next == "40")
+        #expect(await counter.searches.count == 2)
+    }
+
     @Test func anEntryExpires() {
         let cache = cache()
         cache.store(Data("a".utf8), for: "key")

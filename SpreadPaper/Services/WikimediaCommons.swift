@@ -15,8 +15,14 @@ nonisolated struct WikimediaCommons: ImageProvider {
         try await OnlineImageLoader.fetch($0, waitingAtMost: 5)
     }
 
-    /// What an empty search field shows, from the featured pictures alone.
-    static let startingQuery = "mountain lake"
+    /// What an empty search field shows: featured pictures picked by hand, all at least
+    /// `ImageSearch.widthRange.upperBound` wide. The list ships with the app, so opening
+    /// the picker searches nothing.
+    static let startingPhotos: [OnlineImage] = {
+        guard let file = Bundle.main.url(forResource: "StartingPhotos", withExtension: "json"),
+              let data = try? Data(contentsOf: file) else { return [] }
+        return (try? JSONDecoder().decode([OnlineImage].self, from: data)) ?? []
+    }()
 
     private static let pageSize = 40
 
@@ -30,7 +36,10 @@ nonisolated struct WikimediaCommons: ImageProvider {
     private static let maximumKilobytes = 40_000
 
     func search(_ query: String, minimumWidth: Int, cursor: String?) async throws -> ImagePage {
-        let (data, response) = try await fetch(Self.searchURL(query, minimumWidth: minimumWidth, cursor: cursor))
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty else { return ImagePage(images: Self.startingPhotos, next: nil) }
+
+        let (data, response) = try await fetch(Self.searchURL(words, minimumWidth: minimumWidth, cursor: cursor))
         if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 {
             throw status == 429 || status >= 500 ? ImageProviderError.busy : .unexpectedReply
         }
@@ -38,11 +47,10 @@ nonisolated struct WikimediaCommons: ImageProvider {
     }
 
     static func searchURL(_ query: String, minimumWidth: Int, cursor: String?) -> URL {
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         // P6731 is the "Commons quality assessment" property: featured picture or quality image.
         let search = [
-            text.isEmpty ? startingQuery : text,
-            "haswbstatement:P6731=Q63348049" + (text.isEmpty ? "" : "|P6731=Q63348069"),
+            query,
+            "haswbstatement:P6731=Q63348049|P6731=Q63348069",
             "filetype:bitmap",
             "filew:>\(minimumWidth - 1)",
             "filesize:<\(maximumKilobytes)",
@@ -93,7 +101,7 @@ nonisolated struct WikimediaCommons: ImageProvider {
               let license = info.extmetadata?["LicenseShortName"]?.value, !license.isEmpty
         else { return nil }
 
-        let artist = plainText(info.extmetadata?["Artist"]?.value ?? "")
+        let artist = author(from: info.extmetadata?["Artist"]?.value ?? "")
         let preview = previewURL(from: thumbnail)
         return OnlineImage(
             id: "wikimedia-commons:\(page.pageid)",
@@ -122,6 +130,16 @@ nonisolated struct WikimediaCommons: ImageProvider {
         let name = pageTitle.hasPrefix("File:") ? String(pageTitle.dropFirst(5)) : pageTitle
         guard let dot = name.lastIndex(of: "."), dot != name.startIndex else { return name }
         return String(name[..<dot])
+    }
+
+    /// The name in an author field, without the "(talk)" and website links wiki users add to theirs.
+    static func author(from html: String) -> String {
+        plainText(html)
+            .replacingOccurrences(
+                of: #"\s*\([^)]*(talk|website|www\.|https?:)[^)]*\)"#, with: "",
+                options: [.regularExpression, .caseInsensitive]
+            )
+            .trimmingCharacters(in: .whitespaces)
     }
 
     /// Text of a small HTML fragment, without its tags.

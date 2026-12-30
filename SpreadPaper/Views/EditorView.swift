@@ -424,22 +424,22 @@ struct EditorView: View {
 
     // MARK: - Images
 
-    private var imagesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            imageRows
-
-            // The empty canvas has its own button for the first image.
-            if !loadedImages.isEmpty, loadedImages.count < maxImages {
+    /// Other ways to add an image, once the canvas that offers them for the first one is taken.
+    @ViewBuilder
+    private var otherSources: some View {
+        if !loadedImages.isEmpty, loadedImages.count < maxImages {
+            VStack(alignment: .leading, spacing: 8) {
                 Button("Find a photo online") { showingOnlinePicker = true }
-                    .buttonStyle(CoolDarkButtonStyle(size: .compact))
                 Button("Use a macOS wallpaper") { showingMacWallpapers = true }
-                    .buttonStyle(CoolDarkButtonStyle(size: .compact))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(CoolDarkButtonStyle(size: .compact))
+            .padding(.top, 6)
         }
     }
 
     @ViewBuilder
-    private var imageRows: some View {
+    private var imagesSection: some View {
         switch wallpaperType {
         case .standard:
             InspectorField(label: "Image") {
@@ -450,6 +450,7 @@ struct EditorView: View {
                 VStack(spacing: 6) {
                     appearanceImageRow(index: 0, label: "Light")
                     appearanceImageRow(index: 1, label: "Dark")
+                    otherSources
                 }
             }
         case .dynamic:
@@ -459,6 +460,7 @@ struct EditorView: View {
                         dynamicImageRow(index: idx)
                     }
                     dashedAddSlot
+                    otherSources
                 }
             } hint: {
                 if !variants.isEmpty {

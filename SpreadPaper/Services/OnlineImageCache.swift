@@ -27,9 +27,9 @@ nonisolated struct OnlineImageCache: Sendable {
         return name.map { entry.appending(path: $0) } ?? entry
     }
 
-    func data(for key: String, now: Date = Date()) -> Data? {
+    func data(for key: String, ofAnyAge: Bool = false, now: Date = Date()) -> Data? {
         let file = file(for: key)
-        guard let written = Self.modified(file), now.timeIntervalSince(written) < lifetime else { return nil }
+        guard let written = Self.modified(file), ofAnyAge || now.timeIntervalSince(written) < lifetime else { return nil }
         return try? Data(contentsOf: file)
     }
 
