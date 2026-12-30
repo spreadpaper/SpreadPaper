@@ -14,7 +14,9 @@ struct PhotoSourceButtons: View {
             ? AnyLayout(HStackLayout(spacing: 10))
             : AnyLayout(VStackLayout(spacing: size == .compact ? 6 : 10))
         stack {
-            Button(action: onSearchOnline) { label("Find a photo online", glyph: .phosphorMagnifyingGlass) }
+            if ImageProviders.areOffered {
+                Button(action: onSearchOnline) { label("Find a photo online", glyph: .phosphorMagnifyingGlass) }
+            }
             Button(action: onUseMacWallpaper) { label("Use a macOS wallpaper", glyph: .phosphorImageRegular) }
         }
         .buttonStyle(CoolDarkButtonStyle(size: size))
