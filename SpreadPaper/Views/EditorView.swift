@@ -28,6 +28,7 @@ struct EditorView: View {
     @State private var settings = AppSettings.shared
 
     @State private var showingOnlinePicker = false
+    @State private var showingMacWallpapers = false
     @State private var showingSaveDialog = false
     @State private var saveDialogApplyOnSave = false
     @State private var isApplying = false
@@ -104,6 +105,18 @@ struct EditorView: View {
                 .zIndex(10)
             }
 
+            if showingMacWallpapers {
+                MacWallpaperPicker(
+                    onCancel: { showingMacWallpapers = false },
+                    onPick: { url in
+                        showingMacWallpapers = false
+                        importImages([url])
+                    }
+                )
+                .transition(.opacity)
+                .zIndex(10)
+            }
+
             if showingSaveDialog {
                 SaveDialog(
                     initialName: presetName.isEmpty ? "Untitled" : presetName,
@@ -146,6 +159,7 @@ struct EditorView: View {
         .animation(.easeInOut(duration: 0.2), value: toastMessage)
         .animation(.easeInOut(duration: 0.18), value: showingSaveDialog)
         .animation(.easeInOut(duration: 0.18), value: showingOnlinePicker)
+        .animation(.easeInOut(duration: 0.18), value: showingMacWallpapers)
         .onChange(of: selectedVariantIndex) { _, newIndex in
             if newIndex < variants.count && variants[newIndex].scale <= 0.1 {
                 fitImage()
@@ -280,6 +294,7 @@ struct EditorView: View {
                 manager: manager,
                 onSelectImage: addImages,
                 onSearchOnline: { showingOnlinePicker = true },
+                onUseMacWallpaper: { showingMacWallpapers = true },
                 onDropImages: { importImages($0) },
                 currentPreviewScale: $currentPreviewScale
             )
@@ -416,6 +431,8 @@ struct EditorView: View {
             // The empty canvas has its own button for the first image.
             if !loadedImages.isEmpty, loadedImages.count < maxImages {
                 Button("Find a photo online") { showingOnlinePicker = true }
+                    .buttonStyle(CoolDarkButtonStyle(size: .compact))
+                Button("Use a macOS wallpaper") { showingMacWallpapers = true }
                     .buttonStyle(CoolDarkButtonStyle(size: .compact))
             }
         }

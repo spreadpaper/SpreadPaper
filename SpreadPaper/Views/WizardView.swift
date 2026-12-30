@@ -11,6 +11,7 @@ struct WizardView: View {
     @State private var displayCount = NSScreen.screens.count
     @State private var isDropTargeted = false
     @State private var showingOnlinePicker = false
+    @State private var showingMacWallpapers = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -64,6 +65,12 @@ struct WizardView: View {
                 OnlineImagePicker(
                     canvasWidth: NSScreen.screens.reduce(CGRect.null) { $0.union($1.frame) }.width,
                     onCancel: { showingOnlinePicker = false },
+                    onPick: { openEditor(with: [$0]) }
+                )
+            }
+            if showingMacWallpapers {
+                MacWallpaperPicker(
+                    onCancel: { showingMacWallpapers = false },
                     onPick: { openEditor(with: [$0]) }
                 )
             }
@@ -143,8 +150,11 @@ struct WizardView: View {
                 isDropTargeted = targeted
             }
 
-            Button("Find a photo online") { showingOnlinePicker = true }
-                .buttonStyle(CoolDarkButtonStyle())
+            HStack(spacing: 8) {
+                Button("Find a photo online") { showingOnlinePicker = true }
+                Button("Use a macOS wallpaper") { showingMacWallpapers = true }
+            }
+            .buttonStyle(CoolDarkButtonStyle())
 
             FindWallpaperLink()
         }

@@ -50,6 +50,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Views/SaveDialog.swift** — Overlay that names a preset before Save or Save & Apply
 - **Views/SettingsView.swift** — Native Settings window with General (default display gap, plus the import row while an earlier version's wallpapers are waiting and the remove row once they are in) and Updates tabs
 - **Views/OnlineImagePicker.swift** — Overlay that searches free photos online, opened from the wizard and the editor. Thumbnails load as their tile scrolls into view, and picking one downloads the original
+- **Views/MacWallpaperPicker.swift** — Overlay with Apple's wallpapers that are on this Mac, opened from the wizard and the editor
 - **Views/FindWallpaperLink.swift** — Link under the image pickers in the wizard and the empty editor, to the website's wallpaper size calculator
 - **Views/StarBanner.swift** — Gallery banner asking for a GitHub star after two wallpapers went up on every display. Either button retires it, and any other banner goes first
 - **Views/SpaceRunBanner.swift** — Gallery banner counting the desktops an applied wallpaper has reached, with a Stop button, while `SpaceFollower` runs
@@ -73,6 +74,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Services/WikimediaCommons.swift** — The Wikimedia Commons source: no key, freely licensed files only, limited to what its community marked as featured or quality images. Pure request building and parsing, unit-tested
 - **Services/ImageSearch.swift** — `@Observable` results of one search: paging, retries while a source is busy, and the messages the user reads. Unit-tested against a fake source
 - **Services/OnlineImageLoader.swift** — The `URLSession` online photos go through, with the User-Agent Wikimedia asks for, plus thumbnails and full-size downloads. Downloads live in the temporary folder until a save copies them, and are cleared at launch
+- **Services/MacWallpapers.swift** — Finds Apple's wallpapers that are full-size images: the ones macOS ships and the ones it downloaded, leaving out the `.madesktop` placeholders. Pure over its folders and unit-tested
 - **Services/ImageFileFilter.swift** — Keeps only local image file URLs from a drop
 - **Services/UpdateChecker.swift** — Fetches the latest GitHub release, compares versions, parses CHANGELOG.md for the version and date of each release header, read at the release tag and falling back to `main`. Note bodies are never read, so the Updates tab lists versions and links out to GitHub. Non-2xx replies become a `GitHubStatusError` with plain UI copy
 - **Services/SemanticVersion.swift** — semver 2.0 parsing and ordering; unparseable versions never report an update
@@ -101,7 +103,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 
 ### App Sandbox
 
-Entitlements: sandbox enabled, user-selected read-write file access, network client (for update checking, anonymous usage events and the online photo search). App is not code-signed with a paid Apple Developer ID.
+Entitlements: sandbox enabled, user-selected read-write file access, read-only access to `~/Library/Application Support/com.apple.mobileAssetDesktop` (where macOS keeps downloaded wallpapers), network client (for update checking, anonymous usage events and the online photo search). App is not code-signed with a paid Apple Developer ID.
 
 A sandboxed build cannot list `~/Library/Application Support/SpreadPaper`, where unsandboxed builds kept their data: `fileExists` succeeds on it, `contentsOfDirectory` fails with `NSCocoaErrorDomain` 257. The user therefore picks that folder in an `NSOpenPanel`, which is what grants access, and `LegacyDataMigration` copies it in. Read-write is what lets the same picked folder be moved to the Trash afterwards.
 
