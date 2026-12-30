@@ -37,9 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Brings the main window back when the app kept running without it. Settings can be the
-    /// only window left, so `hasVisibleWindows` doesn't answer that.
+    /// only window left, so `hasVisibleWindows` alone doesn't answer that.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        guard !isMainWindowOpen, let openMainWindow else { return true }
+        let hasNoWindow = !hasVisibleWindows && !sender.isHidden && !sender.windows.contains(where: \.isMiniaturized)
+        guard !isMainWindowOpen || hasNoWindow, let openMainWindow else { return true }
         openMainWindow()
         return false
     }
