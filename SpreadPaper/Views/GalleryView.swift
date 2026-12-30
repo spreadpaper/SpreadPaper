@@ -31,6 +31,7 @@ struct GalleryView: View {
     @State private var isImportingLegacy: Bool = false
     @FocusState private var searchFocused: Bool
     @State private var settings = AppSettings.shared
+    @State private var updateChecker = UpdateChecker.shared
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openURL) private var openURL
 
@@ -57,8 +58,19 @@ struct GalleryView: View {
         StarBanner.isDue(applies: settings.successfulApplies, isAnswered: settings.hasAnsweredStarBanner)
             && manager.lastError == nil
             && !showsLegacyImportBanner
+            && updateNotice == nil
             && manager.spaceFollower.run == nil
             && loadPhase != .failed
+    }
+
+    private var updateNotice: UpdateNotice? {
+        UpdateNotice.current(
+            restart: updateChecker.restartNotice,
+            completed: updateChecker.completedVersion,
+            available: updateChecker.availableVersion,
+            snoozed: settings.snoozedUpdate,
+            now: Date()
+        )
     }
 
     var body: some View {
@@ -74,6 +86,14 @@ struct GalleryView: View {
                 Rectangle().fill(Color.cdBorder).frame(height: 1)
                 if let error = manager.lastError {
                     errorBanner(error)
+                }
+                if let updateNotice {
+                    UpdateBanner(
+                        notice: updateNotice,
+                        isActionDisabled: updateChecker.isRestarting || manager.isApplying,
+                        onAction: { act(on: updateNotice) },
+                        onDismiss: { dismiss(updateNotice) }
+                    )
                 }
                 if showsLegacyImportBanner {
                     LegacyImportBanner(
@@ -347,7 +367,34 @@ struct GalleryView: View {
 
             Spacer(minLength: 0)
 
-            Button(action: { openSettings() }) {
+            // Stays after "Later", so a postponed update is never lost.
+            if updateChecker.waitingCopy == nil, let version = updateChecker.availableVersion {
+                Button(action: showUpdateSteps) {
+                    HStack(spacing: 8) {
+                        Image(glyph: .phosphorArrowDownBold)
+                            .cdIcon(Color.cdTextPrimary, size: 13)
+                        Text("Update to \(version)")
+                            .font(.cd(.callout, .semibold))
+                            .foregroundStyle(Color.cdTextPrimary)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7)
+                            .fill(Color.cdAccent)
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+            }
+
+            Button(action: {
+                navigation.settingsTab = .general
+                openSettings()
+            }) {
                 HStack(spacing: 8) {
                     Image(glyph: .phosphorGear)
                         .cdIcon(Color.cdTextSecondary, size: 13)
@@ -591,6 +638,33 @@ struct GalleryView: View {
     }
 
     // MARK: - Actions
+
+    /// Opens Settings on the steps of the update.
+    private func showUpdateSteps() {
+        navigation.settingsTab = .updates
+        openSettings()
+    }
+
+    /// Does what the banner's main button offers.
+    private func act(on notice: UpdateNotice) {
+        switch notice {
+        case .blocked: updateChecker.allowBlockedVersion()
+        case .restart, .oldCopy: Task { await updateChecker.restart() }
+        case .completed(let version):
+            openURL(UpdateChecker.releaseURL(for: version))
+            updateChecker.completedVersion = nil
+        case .available: showUpdateSteps()
+        }
+    }
+
+    /// Puts the banner away: for good after an update, for a few days before one.
+    private func dismiss(_ notice: UpdateNotice) {
+        switch notice {
+        case .completed: updateChecker.completedVersion = nil
+        case .available(let version): settings.snoozedUpdate = (version, Date())
+        case .blocked, .restart, .oldCopy: break
+        }
+    }
 
     /// Number of presets the sidebar row for `filter` would show.
     private func countFor(_ filter: GalleryFilter) -> Int {
