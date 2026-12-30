@@ -49,6 +49,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Views/ScheduleView.swift** — `ScheduleDetailModal`, opened from an editor schedule row: the image it schedules, its name, and the time it starts, set from an hour menu, a minute menu and, where the locale names one, a menu for the half of the day, with the following image named in a sentence beside them. Also `ScheduleEntryText` (pure, unit-tested)
 - **Views/SaveDialog.swift** — Overlay that names a preset before Save or Save & Apply
 - **Views/SettingsView.swift** — Native Settings window with General (default display gap, plus the import row while an earlier version's wallpapers are waiting and the remove row once they are in) and Updates tabs
+- **Views/FindWallpaperLink.swift** — Link under the image pickers in the wizard and the empty editor, to the website's wallpaper size calculator
 - **Views/StarBanner.swift** — Gallery banner asking for a GitHub star after two wallpapers went up on every display. Either button retires it, and any other banner goes first
 - **Views/SpaceRunBanner.swift** — Gallery banner counting the desktops an applied wallpaper has reached, with a Stop button, while `SpaceFollower` runs
 - **Views/LegacyImport.swift** — Gallery banner offering to bring in wallpapers an earlier version saved, plus the folder picker both it and Settings run
