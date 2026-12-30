@@ -93,7 +93,7 @@ private struct DisplayNameLabel: View {
 }
 
 /// The canvas with every panel punched out of it, filled with even-odd.
-private struct OutsidePanelsShape: Shape {
+private nonisolated struct OutsidePanelsShape: Shape {
     let canvas: CGRect
     let panels: [CGRect]
 
@@ -109,7 +109,7 @@ private struct OutsidePanelsShape: Shape {
 }
 
 /// The ring between a display's outer bezel rect and its panel, filled with even-odd.
-private struct BezelFrameShape: Shape {
+private nonisolated struct BezelFrameShape: Shape {
     let outer: CGRect
     let inner: CGRect
 
