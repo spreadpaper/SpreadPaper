@@ -178,7 +178,7 @@ SpreadPaper sends a few anonymous usage events. They tell us how many people use
 
 Every event also carries the app version, the macOS version, the CPU architecture (Intel or Apple silicon) and a random ID created on your Mac. That ID is not tied to you, your Apple account or your hardware.
 
-Events go to [PostHog](https://posthog.com) (US cloud). It is set up to keep no profile of you and to skip location lookups, and the project does not store IP addresses. Turning sharing off deletes the random ID, so anything sent after you turn it back on can't be linked to what was sent before. Debug builds, and builds without an API key such as forks, send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift), so you can check all of this yourself.
+Events go to [PostHog](https://posthog.com) (US cloud). Version 1.15.0 and older send them straight to `us.i.posthog.com`. Newer versions send them to `spreadpaper.app`, which passes them on to PostHog, so a firewall on your Mac asks about an address you recognize. Block the address your version uses and nothing is sent; the app works the same without it. PostHog is set up to keep no profile of you and to skip location lookups, and the project does not store IP addresses. Turning sharing off deletes the random ID, so anything sent after you turn it back on can't be linked to what was sent before. Debug builds, and builds without an API key such as forks, send nothing. The code is in [`Analytics.swift`](SpreadPaper/Services/Analytics.swift), so you can check all of this yourself.
 
 ## Requirements
 
