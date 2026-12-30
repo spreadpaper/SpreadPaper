@@ -49,7 +49,7 @@ struct WizardView: View {
                     Button(action: { withAnimation { step -= 1 } }) {
                         Text("← Back")
                             .font(.cd(.subheadline))
-                            .foregroundStyle(Color.cdTextTertiary)
+                            .foregroundStyle(Color.cdTextSecondary)
                     }
                     .buttonStyle(.plain)
                 }
