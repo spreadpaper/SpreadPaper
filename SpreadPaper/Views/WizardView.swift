@@ -59,10 +59,12 @@ struct WizardView: View {
                 Button(action: skip) {
                     Text("Skip for now")
                         .font(.cd(.subheadline))
-                        .foregroundStyle(Color.cdTextTertiary)
+                        .foregroundStyle(Color.cdTextSecondary)
+                        .padding(10)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(-10)
                 .help("Start without a wallpaper. You can create one whenever you like.")
 
                 if step == 1 {
