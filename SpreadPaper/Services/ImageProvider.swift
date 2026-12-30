@@ -67,6 +67,10 @@ nonisolated protocol ImageProvider: Sendable {
 }
 
 nonisolated enum ImageProviders {
+    /// Whether the app offers the online search at all. Off, because Wikimedia Commons refuses
+    /// most searches as too busy. Turn it on together with a source that answers reliably.
+    static let areOffered = false
+
     /// Every source the picker offers, the default one first.
     static let all: [any ImageProvider] = [CachedImageProvider(source: WikimediaCommons())]
 }
