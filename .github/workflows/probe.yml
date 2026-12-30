@@ -1,0 +1,56 @@
+name: Probe
+on:
+  push:
+    branches: [feat/macos-wallpapers]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - run: |
+          sw_vers -productVersion
+          D="/System/Library/Desktop Pictures"
+          for f in "Big Sur Coastline" "Tree" "Sonoma Horizon" "Solar Gradients"; do echo "== $f"; plutil -p "$D/$f.madesktop" || true; done
+          find "$D/.wallpapers" -maxdepth 2 | head -40
+          ls -la /System/Library/Wallpapers /System/Library/Wallpapers/.default 2>&1 | head -40
+          ls "$D/.thumbnails" | head -5
+          A="$HOME/Library/Application Support"
+          ls -la "$A" | grep -iE 'wallpaper|mobileAsset|idleasset' || true
+          cat > s.swift <<'S'
+          import AppKit
+          let u = URL(fileURLWithPath: "/System/Library/Desktop Pictures/Big Sur Coastline.madesktop")
+          for s in NSScreen.screens {
+            do { try NSWorkspace.shared.setDesktopImageURL(u, for: s, options: [:]); print("set", NSWorkspace.shared.desktopImageURL(for: s) as Any) } catch { print("ERR", error) }
+          }
+          RunLoop.current.run(until: Date().addingTimeInterval(5))
+          S
+          touch /tmp/mark
+          swift s.swift
+          for i in $(seq 1 9); do sleep 10; find "$A" /Library/Application\ Support /System/Library/AssetsV2 -newer /tmp/mark \( -name '*.heic' -o -name '*.madesktop' \) 2>/dev/null | head; done | sort -u
+          ls -laR "$A/com.apple.mobileAssetDesktop" 2>&1 | head -20
+          find /System/Library/AssetsV2 -maxdepth 1 -iname '*desktop*' 2>/dev/null
+          mkdir -p "$A/com.apple.mobileAssetDesktop"; cp "$D/Radial Sky Blue.heic" "$A/com.apple.mobileAssetDesktop/Probe.heic"
+          mkdir -p P.app/Contents/MacOS
+          cat > p.swift <<'S'
+          import Foundation
+          let home = String(cString: getpwuid(getuid()).pointee.pw_dir)
+          for d in ["/System/Library/Desktop Pictures", "/System/Library/Desktop Pictures/.thumbnails", home + "/Library/Application Support/com.apple.mobileAssetDesktop", home + "/Documents"] {
+            do { let l = try FileManager.default.contentsOfDirectory(atPath: d); print("SANDBOX LIST OK", d, l.count)
+              if let h = l.first(where: { $0.hasSuffix(".heic") }) { print("  read", h, (try? Data(contentsOf: URL(fileURLWithPath: d + "/" + h)).count) as Any) }
+            } catch { print("SANDBOX DENIED", d, (error as NSError).code) }
+          }
+          S
+          swiftc p.swift -o P.app/Contents/MacOS/P
+          cat > P.app/Contents/Info.plist <<'S'
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>app.spreadpaper.probe</string><key>CFBundleExecutable</key><string>P</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>
+          S
+          cat > e.plist <<'S'
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><true/><key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key><array><string>/Library/Application Support/com.apple.mobileAssetDesktop/</string></array></dict></plist>
+          S
+          codesign -s - --force --entitlements e.plist P.app && ./P.app/Contents/MacOS/P
