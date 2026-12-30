@@ -428,12 +428,12 @@ struct EditorView: View {
     @ViewBuilder
     private var otherSources: some View {
         if !loadedImages.isEmpty, loadedImages.count < maxImages {
-            VStack(alignment: .leading, spacing: 8) {
-                Button("Find a photo online") { showingOnlinePicker = true }
-                Button("Use a macOS wallpaper") { showingMacWallpapers = true }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .buttonStyle(CoolDarkButtonStyle(size: .compact))
+            PhotoSourceButtons(
+                axis: .vertical,
+                size: .compact,
+                onSearchOnline: { showingOnlinePicker = true },
+                onUseMacWallpaper: { showingMacWallpapers = true }
+            )
             .padding(.top, 6)
         }
     }

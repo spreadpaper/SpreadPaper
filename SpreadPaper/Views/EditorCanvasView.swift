@@ -71,22 +71,20 @@ struct EditorCanvasView: View {
                         )
                 } else {
                     // Drop zone
-                    VStack(spacing: 12) {
-                        Image(glyph: .phosphorFileArrowDown)
-                            .cdIcon(Color.cdTextTertiary, size: 32)
-                        Text("Drop image here")
-                            .font(.cd(.callout))
-                            .foregroundStyle(Color.cdTextSecondary)
-                        Button("Browse Files", action: onSelectImage)
-                            .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
+                    VStack(spacing: 16) {
+                        VStack(spacing: 10) {
+                            DropBadge()
+                            Text("Drop image here")
+                                .font(.cd(.body))
+                                .foregroundStyle(Color.cdTextSecondary)
+                        }
                         // Side by side where the canvas is wide enough, which one upright display is not.
                         ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 10) { otherSources }
-                            VStack(spacing: 10) { otherSources }
+                            sources(axis: .horizontal)
+                            sources(axis: .vertical)
                         }
-                        .buttonStyle(CoolDarkButtonStyle())
-                        .padding(.bottom, 8)
                         FindWallpaperLink()
+                            .fixedSize()
                     }
                 }
 
@@ -120,10 +118,21 @@ struct EditorCanvasView: View {
         .background(Color.cdCanvasBg)
     }
 
-    @ViewBuilder
-    private var otherSources: some View {
-        Button("Find a photo online", action: onSearchOnline).fixedSize()
-        Button("Use a macOS wallpaper", action: onUseMacWallpaper).fixedSize()
+    /// Every way to fill the empty canvas, as one block of even width.
+    private func sources(axis: Axis) -> some View {
+        VStack(spacing: 10) {
+            Button(action: onSelectImage) {
+                Text("Browse Files")
+                    .frame(maxWidth: axis == .vertical ? .infinity : nil)
+            }
+            .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
+            PhotoSourceButtons(
+                axis: axis,
+                onSearchOnline: onSearchOnline,
+                onUseMacWallpaper: onUseMacWallpaper
+            )
+        }
+        .fixedSize()
     }
 
     /// Forwards the image files in a drop; refuses drops that carry none.

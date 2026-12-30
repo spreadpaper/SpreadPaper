@@ -14,11 +14,16 @@ struct OnlineImagePicker: View {
     private struct Request: Hashable {
         var query = ""
         var providerID = ImageProviders.all[0].id
+        /// Typing may go on; a suggestion is complete at once.
+        var isTyped = false
     }
 
     @State private var search = ImageSearch()
     @State private var request = Request()
     @State private var previewed: OnlineImage?
+    @State private var scroll = ScrollPosition()
+    /// Goes up when the user asks for the thumbnails that did not load.
+    @State private var reloads = 0
     @FocusState private var searchFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -50,6 +55,8 @@ struct OnlineImagePicker: View {
                     OnlineImagePreview(
                         image: previewed,
                         displays: displays,
+                        hasPrevious: previewed != search.images.first,
+                        hasNext: previewed != search.images.last,
                         onStep: step,
                         onBack: { show(nil) },
                         onPick: onPick
@@ -67,12 +74,13 @@ struct OnlineImagePicker: View {
         }
         .task(id: request) {
             // Waits for a pause in the typing, so a word is one search.
-            if !request.query.isEmpty {
+            if request.isTyped, !request.query.isEmpty {
                 // One Latin letter matches everything; one Chinese character can be a word.
                 if request.query.count == 1, request.query.allSatisfy(\.isASCII) { return }
                 try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled else { return }
             }
+            scroll.scrollTo(edge: .top)
             search.start(request.query, minimumWidth: minimumWidth, provider: provider)
         }
         // Runs after the field is attached.
@@ -114,7 +122,7 @@ struct OnlineImagePicker: View {
             }
             .padding(.horizontal, Self.margin)
             .padding(.top, 28)
-            .padding(.bottom, 20)
+            .padding(.bottom, 10)
 
             GeometryReader { geo in
                 results(width: geo.size.width - Self.margin * 2, height: geo.size.height)
@@ -124,17 +132,29 @@ struct OnlineImagePicker: View {
         }
     }
 
+    private var typedQuery: Binding<String> {
+        Binding {
+            request.query
+        } set: { text in
+            guard text != request.query else { return }
+            request.query = text
+            request.isTyped = true
+        }
+    }
+
     private var searchField: some View {
         let shape = RoundedRectangle(cornerRadius: 11)
         return HStack(spacing: 10) {
             Image(glyph: .phosphorMagnifyingGlass)
                 .cdIcon(searchFocused ? Color.cdAccent : Color.cdTextTertiary, size: 16)
-            TextField("What do you want to look at all day?", text: $request.query)
+            TextField("What do you want to look at all day?", text: typedQuery)
                 .accessibilityLabel("Search photos")
                 .textFieldStyle(.plain)
                 .focused($searchFocused)
                 .font(.cd(.title3))
                 .foregroundStyle(Color.cdTextPrimary)
+                // A height of its own; measured too early, the field cuts off its descenders.
+                .frame(height: 22)
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 46)
@@ -149,6 +169,7 @@ struct OnlineImagePicker: View {
             ForEach(Self.suggestions, id: \.self) { word in
                 SuggestionChip(word: word, isActive: request.query == word) {
                     request.query = request.query == word ? "" : word
+                    request.isTyped = false
                 }
             }
         }
@@ -164,7 +185,6 @@ struct OnlineImagePicker: View {
         .foregroundStyle(Color.cdTextTertiary)
         .padding(.horizontal, Self.margin)
         .frame(height: 42)
-        .background(Color.cdBgSecondary)
         .overlay(alignment: .top) { Rectangle().fill(Color.cdBorder).frame(height: 1) }
     }
 
@@ -183,7 +203,7 @@ struct OnlineImagePicker: View {
                     ForEach(rows) { row in
                         HStack(spacing: Self.spacing) {
                             ForEach(images[row.items]) { image in
-                                OnlineImageTile(image: image) { show(image) }
+                                OnlineImageTile(image: image, reloads: $reloads) { show(image) }
                                     .frame(
                                         width: PhotoRows.aspect(width: image.width, height: image.height) * row.height,
                                         height: row.height
@@ -194,19 +214,21 @@ struct OnlineImagePicker: View {
                     }
                 }
                 .padding(.horizontal, Self.margin)
-                // Room for a tile that grows under the pointer.
-                .padding(.top, 6)
 
                 status(width: width)
                     .padding(.horizontal, Self.margin)
-                    .padding(.vertical, Self.spacing)
+                    .padding(.top, images.isEmpty ? 0 : Self.spacing)
+                    .padding(.bottom, PickerScroll.bottomFade)
                     .frame(maxWidth: .infinity, minHeight: images.isEmpty ? height : 0, alignment: images.isEmpty ? .top : .center)
             }
+            .padding(.top, PickerScroll.topFade)
+            // One set of results dissolves into the next; a further page only adds to it.
+            .id(images.first?.id)
+            .transition(.opacity)
+            .animation(.easeOut(duration: 0.3), value: images.first?.id)
         }
-        // A new search starts at the top again.
-        .id(request)
-        .transition(.opacity)
-        .animation(.easeOut(duration: 0.25), value: request)
+        .scrollPosition($scroll)
+        .softScrollEdges()
     }
 
     /// What stands under the photos, or in their place while there are none.
@@ -259,6 +281,7 @@ private struct SuggestionChip: View {
                     .padding(.horizontal, 13)
                     .padding(.vertical, 6)
                     .background(isActive ? Color.cdAccent : hovering ? Color.cdBgHover : Color.cdBgElevated, in: Capsule())
+                    .overlay(Capsule().stroke(isActive ? Color.clear : Color.cdHighlightStrokeSoft, lineWidth: 1))
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -296,14 +319,24 @@ private struct LoadingRows: View {
 /// One search result. It loads its thumbnail when it scrolls into view.
 private struct OnlineImageTile: View {
     let image: OnlineImage
+    @Binding var reloads: Int
     let onPick: () -> Void
 
     @State private var thumbnail: CGImage?
+    @State private var failed = false
 
     var body: some View {
-        PickerTile(image: thumbnail, title: image.title, detail: image.credit, onPick: onPick)
-            .task(id: image.thumbnailURL) {
-                thumbnail = await OnlineImageLoader.image(image.thumbnailURL)
-            }
+        PickerTile(image: thumbnail, title: image.title, detail: image.credit, failed: failed) {
+            // A connection that is back serves every tile, so one click reloads them all.
+            if failed { reloads += 1 } else { onPick() }
+        }
+        .task(id: reloads) {
+            guard thumbnail == nil else { return }
+            failed = false
+            let loaded = await OnlineImageLoader.image(image.thumbnailURL)
+            guard !Task.isCancelled else { return }
+            thumbnail = loaded
+            failed = loaded == nil
+        }
     }
 }

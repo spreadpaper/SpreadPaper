@@ -28,7 +28,7 @@ struct MacWallpaperPicker: View {
                 }
                 .padding(.horizontal, 32)
                 .padding(.top, 28)
-                .padding(.bottom, 20)
+                .padding(.bottom, 10)
 
                 content
                     .frame(maxHeight: .infinity)
@@ -64,15 +64,21 @@ struct MacWallpaperPicker: View {
                 .foregroundStyle(Color.cdTextSecondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let wallpapers {
-            ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) {
-                    ForEach(wallpapers) { wallpaper in
-                        MacWallpaperTile(wallpaper: wallpaper) { onPick(wallpaper.url) }
+            // Measured outside the scroll view, so a scroll bar that takes up room does not push the grid off centre.
+            GeometryReader { geo in
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) {
+                        ForEach(wallpapers) { wallpaper in
+                            MacWallpaperTile(wallpaper: wallpaper) { onPick(wallpaper.url) }
+                        }
                     }
+                    .frame(width: max(geo.size.width - 64, 0))
+                    .padding(.leading, 32)
+                    .padding(.top, PickerScroll.topFade)
+                    .padding(.bottom, PickerScroll.bottomFade)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.horizontal, 32)
-                // Room for a tile that grows under the pointer.
-                .padding(.vertical, 6)
+                .softScrollEdges()
             }
         } else {
             ProgressView()

@@ -6,6 +6,8 @@ import SwiftUI
 struct OnlineImagePreview: View {
     let image: OnlineImage
     let displays: [CGRect]
+    let hasPrevious: Bool
+    let hasNext: Bool
     /// Moves to the next result, or to the one before with a negative step.
     let onStep: (Int) -> Void
     let onBack: () -> Void
@@ -19,9 +21,13 @@ struct OnlineImagePreview: View {
         VStack(spacing: 0) {
             HStack(spacing: 16) {
                 stepButton(-1, label: "Previous photo", shortcut: .leftArrow)
+                    .disabled(!hasPrevious)
+                    .opacity(hasPrevious ? 1 : 0.35)
                 DisplaySpread(picture: picture, displays: displays)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 stepButton(1, label: "Next photo", shortcut: .rightArrow)
+                    .disabled(!hasNext)
+                    .opacity(hasNext ? 1 : 0.35)
             }
             .padding(.horizontal, 24)
             .padding(.top, 56)
@@ -111,6 +117,8 @@ struct OnlineImagePreview: View {
                 }
             }
             .font(.cd(.body))
+            // Two titles fading through each other are unreadable, so the text just switches.
+            .contentTransition(.identity)
 
             Spacer(minLength: 0)
 

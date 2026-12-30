@@ -60,7 +60,8 @@ nonisolated enum OnlineImageLoader {
         try? await Task.sleep(for: .milliseconds(150))
         for _ in 0..<2 {
             guard !Task.isCancelled else { return nil }
-            guard let (data, response) = try? await fetch(url, waitingAtMost: 120), isOK(response) else { continue }
+            guard let (data, response) = try? await fetch(url, waitingAtMost: 120) else { return nil }
+            guard isOK(response) else { continue }
             guard let image = decode(data) else { return nil }
             OnlineImageCache.thumbnails.store(data, for: url.absoluteString)
             return image

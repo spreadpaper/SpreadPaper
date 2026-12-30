@@ -51,6 +51,7 @@ Source files organized under `SpreadPaper/`. No external packages. Icons are the
 - **Views/SettingsView.swift** — Native Settings window with General (default display gap, plus the import row while an earlier version's wallpapers are waiting and the remove row once they are in) and Updates tabs
 - **Views/OnlineImagePicker.swift** — Overlay that searches free photos online, opened from the wizard and the editor. Photos stand in justified rows and load their thumbnail as they scroll into view
 - **Views/OnlineImagePreview.swift** — The step after a click: the photo spread over a miniature of the user's displays, its credit, arrow keys to the next one, and the button that downloads the original
+- **Views/PhotoSourceButtons.swift** — The two buttons that open those pickers, equal in width, as the wizard, the empty canvas and the inspector show them. Also `DropBadge`, the accent square that marks a drop area
 - **Views/PickerOverlay.swift** — What the two image pickers share: the large card, its heading and the picture tile that fades in and names itself under the pointer
 - **Views/MacWallpaperPicker.swift** — Overlay with Apple's wallpapers that are on this Mac, opened from the wizard and the editor
 - **Views/FindWallpaperLink.swift** — Link under the image pickers in the wizard and the empty editor, to the website's wallpaper size calculator

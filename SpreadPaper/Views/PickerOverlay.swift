@@ -38,7 +38,7 @@ struct PickerOverlay<Content: View>: View {
         let shape = RoundedRectangle(cornerRadius: Self.cornerRadius)
         return content()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.cdBgSecondary)
+            .background { glow }
             .clipShape(shape)
             .overlay(shape.stroke(Color.cdBorder, lineWidth: 1))
             .overlay(alignment: .topTrailing) {
@@ -47,6 +47,40 @@ struct PickerOverlay<Content: View>: View {
             }
             .shadow(color: .cdShadowStrong, radius: 80, y: 30)
     }
+
+    /// Light falling in from the top, as behind the monitors of the creation modal.
+    private var glow: some View {
+        Color.cdBgSecondary.overlay {
+            RadialGradient(
+                colors: [Color.cdAccent.opacity(0.2), .clear],
+                center: .top,
+                startRadius: 0,
+                endRadius: 460
+            )
+        }
+    }
+}
+
+extension View {
+    /// Fades scrolling content out at the top and bottom instead of cutting it off.
+    /// Content needs `PickerScroll.topFade` of space above it to start unfaded.
+    func softScrollEdges() -> some View {
+        mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: PickerScroll.topFade)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: PickerScroll.bottomFade)
+            }
+        }
+    }
+}
+
+/// Measurements the scrolling part of every picker shares.
+enum PickerScroll {
+    static let topFade: CGFloat = 16
+    static let bottomFade: CGFloat = 32
 }
 
 /// Eyebrow and headline at the top of a picker.
@@ -75,6 +109,8 @@ struct PickerTile: View {
     let image: CGImage?
     let title: String
     let detail: String
+    /// The picture did not arrive; `onPick` is then the way to ask for it again.
+    var failed = false
     let onPick: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -84,7 +120,7 @@ struct PickerTile: View {
             Button(action: onPick) {
                 picture(hovering: hovering)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PickerTileButtonStyle())
             .scaleEffect(hovering && !reduceMotion ? 1.025 : 1)
             .shadow(color: hovering ? .cdShadowStrong : .clear, radius: 18, y: 10)
             .animation(.spring(duration: 0.32, bounce: 0.25), value: hovering)
@@ -93,6 +129,7 @@ struct PickerTile: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(title), \(detail)"))
+        .accessibilityHint(failed ? Text("This photo did not load. Click to try again.") : Text(verbatim: ""))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onPick() }
     }
@@ -100,7 +137,16 @@ struct PickerTile: View {
     private func picture(hovering: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         return ZStack {
-            PulsingPlaceholder()
+            if failed {
+                Color.cdBgElevated
+                Text("This photo did not load. Click to try again.")
+                    .font(.cd(.callout))
+                    .foregroundStyle(Color.cdTextSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(12)
+            } else {
+                PulsingPlaceholder()
+            }
             if let image {
                 // The clear base keeps a filled picture from pushing the tile wider.
                 Color.clear.overlay {
@@ -113,7 +159,7 @@ struct PickerTile: View {
         }
         .overlay(alignment: .bottomLeading) {
             label
-                .opacity(hovering ? 1 : 0)
+                .opacity(hovering && !failed ? 1 : 0)
                 .offset(y: hovering || reduceMotion ? 0 : 8)
         }
         .animation(.easeOut(duration: 0.45), value: image != nil)
@@ -129,13 +175,30 @@ struct PickerTile: View {
                 .foregroundStyle(Color.cdTextPrimary)
             Text(verbatim: detail)
                 .font(.cd(.subheadline))
-                .foregroundStyle(Color.cdTextPrimary.opacity(0.75))
+                .foregroundStyle(Color.cdTextPrimary.opacity(0.85))
         }
         .lineLimit(1)
         .padding(12)
-        .padding(.top, 28)
+        .padding(.top, 36)
+        .shadow(color: .cdShadowStrong, radius: 3, y: 1)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [.clear, .cdCroppedScrim], startPoint: .top, endPoint: .bottom))
+        // Reaches full strength behind the text, so it reads on a bright photo too.
+        .background(LinearGradient(
+            colors: [.clear, .cdCroppedScrim, .cdCroppedScrim],
+            startPoint: .top,
+            endPoint: .bottom
+        ))
+    }
+}
+
+/// Gives a little under the click.
+private struct PickerTileButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
