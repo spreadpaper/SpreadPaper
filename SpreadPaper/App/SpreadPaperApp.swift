@@ -7,8 +7,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Set by the main window, which owns the manager and can open another one.
     var manager: WallpaperManager?
     var openMainWindow: (() -> Void)?
-    /// True from the main window opening until it closes, also while it is hidden or minimised.
-    var isMainWindowOpen = false
+    /// Main windows from opening until closing, hidden and minimised ones included.
+    /// File > New Window can open a second.
+    var openMainWindows = 0
     private var quitAfterApply: Task<Void, Never>?
 
     /// Quits with the last window, since Finder can't replace an app that is still open.
@@ -37,10 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Brings the main window back when the app kept running without it. Settings can be the
-    /// only window left, so `hasVisibleWindows` alone doesn't answer that.
+    /// only window left, so `hasVisibleWindows` doesn't answer that.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        let hasNoWindow = !hasVisibleWindows && !sender.isHidden && !sender.windows.contains(where: \.isMiniaturized)
-        guard !isMainWindowOpen || hasNoWindow, let openMainWindow else { return true }
+        guard openMainWindows == 0, let openMainWindow else { return true }
         openMainWindow()
         return false
     }
@@ -96,14 +96,14 @@ struct SpreadPaperApp: App {
                 Analytics.shared.track(.appOpened(displayCount: manager.connectedScreens.count))
             }
             .onAppear {
-                appDelegate.isMainWindowOpen = true
+                appDelegate.openMainWindows += 1
                 appDelegate.manager = manager
                 appDelegate.openMainWindow = { openWindow(id: Self.mainWindowID) }
                 if !settings.hasCompletedWizard {
                     navigation.route = .wizard
                 }
             }
-            .onDisappear { appDelegate.isMainWindowOpen = false }
+            .onDisappear { appDelegate.openMainWindows -= 1 }
         }
         .windowStyle(.hiddenTitleBar)
         .commands {
