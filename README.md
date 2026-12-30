@@ -83,6 +83,8 @@ Perfect for:
 
 📥 **Drag and drop** – Drop images onto the canvas or onto the first-run wizard
 
+🌄 **Free photos** – Search Unsplash without leaving the app and see each photo across your own displays before you download it
+
 🍎 **macOS wallpapers** – No photo at hand? Spread one of the Apple wallpapers already on your Mac across your displays, including Tahoe and a still of any moving landscape you downloaded
 
 📏 **Bezel compensation** – With two or more displays, set each monitor's frame width so the image lines up across the gaps
@@ -167,6 +169,10 @@ SpreadPaper sends a few anonymous usage events. They tell us how many people use
 - We don't show ads or track you in other apps or on websites.
 - We don't link the data to you. There is no account, no name, no email and no IP address in it, so we couldn't tell who you are even if we wanted to.
 - We don't send your images, file names or display names.
+
+### When you look for a photo online
+
+**Find a photo online** sends your search words to spreadpaper.app, which asks Unsplash and keeps the results for a while, without noting who searched. The photos themselves load from Unsplash, which then sees your IP address, as on its own website. If you use a photo, Unsplash is told which one, so the photographer gets the credit. Its [privacy policy](https://unsplash.com/privacy) covers the rest. If you never open the search, none of this happens.
 
 ### Every usage event that is sent
 

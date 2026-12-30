@@ -19,7 +19,7 @@ final class ImageSearch {
     private(set) var phase: Phase = .idle
 
     /// Widest photo to insist on. Few are wider, even for a row of large displays.
-    static let widthRange = 1920...6000
+    static let widthRange = 1920...4000
 
     /// Pages that may come back with nothing usable before the search gives up.
     private static let emptyPageLimit = 5
@@ -123,7 +123,7 @@ final class ImageSearch {
 
     static func message(for error: any Error, provider: String) -> String {
         if (error as? ImageProviderError) == .busy {
-            return "\(provider) is busy. Wait a minute, then try again."
+            return "\(provider) can't take more searches right now. Try again later, or search for something you looked for before."
         }
         if let code = (error as? URLError)?.code, code == .notConnectedToInternet || code == .networkConnectionLost {
             return "You're offline. Connect to the internet, then try again."

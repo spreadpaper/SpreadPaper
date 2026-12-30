@@ -104,15 +104,18 @@ struct OnlineImagePreview: View {
                 } else {
                     HStack(spacing: 6) {
                         // The limit has to sit on the text; a link ignores it.
-                        Link(destination: image.pageURL) {
-                            Text(verbatim: image.credit).underline().lineLimit(1)
+                        Link(destination: image.authorURL ?? image.pageURL) {
+                            Text("Photo by \(image.author)").underline().lineLimit(1)
                         }
-                        .tint(Color.cdTextSecondary)
-                        .pointerStyle(.link)
+                        Link(destination: image.pageURL) {
+                            Text("on \(image.source)").underline().fixedSize()
+                        }
                         Text(verbatim: "· \(image.width)×\(image.height)")
                             .monospacedDigit()
                             .fixedSize()
                     }
+                    .tint(Color.cdTextSecondary)
+                    .pointerStyle(.link)
                     .foregroundStyle(Color.cdTextSecondary)
                 }
             }

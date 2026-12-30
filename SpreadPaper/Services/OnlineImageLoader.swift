@@ -4,29 +4,29 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// Holds every request back after a server asked for fewer, for as long as it said.
+/// Holds requests to a server back after it asked for fewer, for as long as it said.
 actor RequestPause {
-    private var until: ContinuousClock.Instant?
+    private var pauses: [String: ContinuousClock.Instant] = [:]
 
-    /// Returns when requests are welcome again. Throws at once when that takes
+    /// Returns when `host` welcomes requests again. Throws at once when that takes
     /// longer than `limit` seconds.
-    func wait(atMost limit: Double) async throws {
-        while let until, until > .now {
+    func wait(for host: String?, atMost limit: Double) async throws {
+        while let until = pauses[host ?? ""], until > .now {
             guard until - .now <= .seconds(limit) else { throw ImageProviderError.busy }
             try await Task.sleep(until: until, clock: .continuous)
         }
     }
 
     /// Starts a pause of `seconds`, or five when the server named no time.
-    func begin(seconds: Double?) {
-        let end = ContinuousClock.now + .seconds(min(max(seconds ?? 5, 1), 120))
-        until = max(until ?? end, end)
+    func begin(for host: String?, seconds: Double?) {
+        let end = ContinuousClock.now + .seconds(min(max(seconds ?? 5, 1), 3600))
+        pauses[host ?? ""] = max(pauses[host ?? ""] ?? end, end)
     }
 }
 
 /// Fetches thumbnails and full-size photos for the online picker, from the cache when it can.
 nonisolated enum OnlineImageLoader {
-    /// Says which app is asking, which Wikimedia requires. `OnlineImageCache`
+    /// Says which app is asking. `OnlineImageCache`
     /// does the caching, because thumbnails come without a lifetime of their own.
     private static let session: URLSession = {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
@@ -45,9 +45,9 @@ nonisolated enum OnlineImageLoader {
     private static let pause = RequestPause()
 
     /// One request, held back while a server's pause lasts.
-    static func fetch(_ url: URL, waitingAtMost limit: Double) async throws -> (Data, URLResponse) {
-        try await pause.wait(atMost: limit)
-        let (data, response) = try await session.data(from: url)
+    static func fetch(_ request: URLRequest, waitingAtMost limit: Double) async throws -> (Data, URLResponse) {
+        try await pause.wait(for: request.url?.host(), atMost: limit)
+        let (data, response) = try await session.data(for: request)
         await respect(response)
         return (data, response)
     }
@@ -60,7 +60,7 @@ nonisolated enum OnlineImageLoader {
         try? await Task.sleep(for: .milliseconds(150))
         for _ in 0..<2 {
             guard !Task.isCancelled else { return nil }
-            guard let (data, response) = try? await fetch(url, waitingAtMost: 120) else { return nil }
+            guard let (data, response) = try? await fetch(URLRequest(url: url), waitingAtMost: 120) else { return nil }
             guard isOK(response) else { continue }
             guard let image = decode(data) else { return nil }
             OnlineImageCache.thumbnails.store(data, for: url.absoluteString)
@@ -78,7 +78,7 @@ nonisolated enum OnlineImageLoader {
             return destination
         }
 
-        try await pause.wait(atMost: 30)
+        try await pause.wait(for: image.fullSizeURL.host(), atMost: 30)
         let (file, response) = try await session.download(from: image.fullSizeURL)
         defer { try? FileManager.default.removeItem(at: file) }
         await respect(response)
@@ -94,7 +94,7 @@ nonisolated enum OnlineImageLoader {
 
     private static func respect(_ response: URLResponse) async {
         guard let reply = response as? HTTPURLResponse, [429, 503].contains(reply.statusCode) else { return }
-        await pause.begin(seconds: reply.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init))
+        await pause.begin(for: reply.url?.host(), seconds: reply.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init))
     }
 
     private static func isOK(_ response: URLResponse) -> Bool {
