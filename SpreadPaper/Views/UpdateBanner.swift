@@ -59,7 +59,7 @@ enum UpdateNotice: Equatable {
         case .oldCopy:
             String(localized: "Switch to the new version. Finder then shows the old copy, so you can delete it and never open it by accident again.")
         case .completed:
-            String(localized: "Your wallpapers and settings are all still here.")
+            String(localized: "Read what this version adds or fixes for you.")
         case .available:
             String(localized: "Updating takes a minute, and your wallpapers and settings stay.")
         }
