@@ -11,6 +11,7 @@ struct EditorCanvasView: View {
     @Binding var isFlipped: Bool
     let manager: WallpaperManager
     let onSelectImage: () -> Void
+    let onUseMacWallpaper: () -> Void
     /// Receives dropped file URLs already narrowed to images.
     let onDropImages: ([URL]) -> Void
     @Binding var currentPreviewScale: CGFloat
@@ -77,6 +78,8 @@ struct EditorCanvasView: View {
                             .foregroundStyle(Color.cdTextSecondary)
                         Button("Browse Files", action: onSelectImage)
                             .buttonStyle(CoolDarkButtonStyle(isPrimary: true))
+                        Button("Use a macOS wallpaper", action: onUseMacWallpaper)
+                            .buttonStyle(CoolDarkButtonStyle())
                         FindWallpaperLink()
                     }
                 }

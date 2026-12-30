@@ -10,6 +10,7 @@ struct WizardView: View {
     @State private var step = 1
     @State private var displayCount = NSScreen.screens.count
     @State private var isDropTargeted = false
+    @State private var showingMacWallpapers = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -58,6 +59,14 @@ struct WizardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.cdBgPrimary)
+        .overlay {
+            if showingMacWallpapers {
+                MacWallpaperPicker(
+                    onCancel: { showingMacWallpapers = false },
+                    onPick: { openEditor(with: [$0]) }
+                )
+            }
+        }
     }
 
     private var welcomeStep: some View {
@@ -132,6 +141,9 @@ struct WizardView: View {
             } isTargeted: { targeted in
                 isDropTargeted = targeted
             }
+
+            Button("Use a macOS wallpaper") { showingMacWallpapers = true }
+                .buttonStyle(CoolDarkButtonStyle())
 
             FindWallpaperLink()
         }
