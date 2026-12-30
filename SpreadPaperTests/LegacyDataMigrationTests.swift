@@ -65,11 +65,8 @@ struct LegacyDataMigrationTests {
         let destination = try makeTempDirectory()
         let before = relativePaths(under: legacy)
 
-        try withDefaults { defaults in
-            let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination, defaults: defaults)
-            #expect(outcome == .migrated(copied: 4, failed: 0))
-            #expect(defaults.bool(forKey: LegacyDataMigration.completedKey))
-        }
+        let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination)
+        #expect(outcome == .migrated(copied: 4, failed: 0))
 
         #expect(relativePaths(under: destination) == before)
         #expect(relativePaths(under: legacy) == before, "the legacy root must survive untouched")
@@ -93,53 +90,31 @@ struct LegacyDataMigrationTests {
         let existing = Data("[{\"name\":\"container\"}]".utf8)
         try existing.write(to: destination.appending(path: PresetStore.filename))
 
-        try withDefaults { defaults in
-            let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination, defaults: defaults)
-            #expect(outcome == .destinationAlreadyPopulated)
-            #expect(defaults.bool(forKey: LegacyDataMigration.completedKey))
-        }
+        let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination)
+        #expect(outcome == .destinationAlreadyPopulated)
 
         #expect(try Data(contentsOf: destination.appending(path: PresetStore.filename)) == existing)
         #expect(relativePaths(under: destination) == [PresetStore.filename], "nothing else may be copied")
     }
 
-    @Test func missingLegacyRootStillCompletes() throws {
+    @Test func missingLegacyRootCopiesNothing() throws {
         let legacy = FileManager.default.temporaryDirectory.appending(path: "absent-\(UUID().uuidString)")
         let destination = try makeTempDirectory()
 
-        try withDefaults { defaults in
-            let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination, defaults: defaults)
-            #expect(outcome == .legacyMissing)
-            #expect(defaults.bool(forKey: LegacyDataMigration.completedKey))
-        }
+        let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination)
+        #expect(outcome == .legacyMissing)
 
         #expect(relativePaths(under: destination).isEmpty)
     }
 
-    @Test func emptyLegacyRootStillCompletes() throws {
+    @Test func emptyLegacyRootCopiesNothing() throws {
         let legacy = try makeTempDirectory()
         let destination = try makeTempDirectory()
 
-        try withDefaults { defaults in
-            let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination, defaults: defaults)
-            #expect(outcome == .migrated(copied: 0, failed: 0))
-            #expect(defaults.bool(forKey: LegacyDataMigration.completedKey))
-        }
+        let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination)
+        #expect(outcome == .migrated(copied: 0, failed: 0))
 
         #expect(relativePaths(under: destination).isEmpty)
-    }
-
-    @Test func completedFlagSkipsALegacyRootThatWouldOtherwiseCopy() throws {
-        let (legacy, _) = try makePopulatedLegacyRoot()
-        let destination = try makeTempDirectory()
-
-        try withDefaults { defaults in
-            defaults.set(true, forKey: LegacyDataMigration.completedKey)
-            let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination, defaults: defaults)
-            #expect(outcome == .alreadyCompleted)
-        }
-
-        #expect(relativePaths(under: destination).isEmpty, "a completed migration must not read the legacy root")
     }
 
     @Test func unreadableLegacyRootIsASilentNoOp() throws {
@@ -149,12 +124,8 @@ struct LegacyDataMigrationTests {
         try fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: legacy.path)
         defer { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: legacy.path) }
 
-        try withDefaults { defaults in
-            let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination, defaults: defaults)
-            #expect(outcome == .legacyUnreadable)
-            #expect(defaults.bool(forKey: LegacyDataMigration.completedKey) == false,
-                    "a later build that can read the root must still get its chance")
-        }
+        let outcome = LegacyDataMigration.run(legacyRoot: legacy, destination: destination)
+        #expect(outcome == .legacyUnreadable)
 
         #expect(relativePaths(under: destination).isEmpty, "no partial state may be left behind")
     }
@@ -189,21 +160,21 @@ struct LegacyDataMigrationTests {
         #expect(LegacyDataMigration.needsImport(
             completed: false, suppressed: true, legacyExists: true, destinationHasPresets: false
         ) == false)
-        #expect(LegacyDataMigration.canOffer(completed: false, legacyExists: true))
+        #expect(LegacyDataMigration.canOffer(verified: false, legacyExists: true))
     }
 
     @Test func removalIsOnlyOfferedOnceTheWallpapersAreHere() {
-        #expect(LegacyDataMigration.canRemove(completed: false, legacyExists: true) == false)
-        #expect(LegacyDataMigration.canRemove(completed: true, legacyExists: false) == false)
-        #expect(LegacyDataMigration.canRemove(completed: true, legacyExists: true))
+        #expect(LegacyDataMigration.canRemove(verified: false, legacyExists: true) == false)
+        #expect(LegacyDataMigration.canRemove(verified: true, legacyExists: false) == false)
+        #expect(LegacyDataMigration.canRemove(verified: true, legacyExists: true))
     }
 
     @Test func settingsOffersNothingWithoutALegacyLibrary() {
-        #expect(LegacyDataMigration.canOffer(completed: false, legacyExists: false) == false)
+        #expect(LegacyDataMigration.canOffer(verified: false, legacyExists: false) == false)
     }
 
-    @Test func settingsOffersNothingOnceTheImportCompleted() {
-        #expect(LegacyDataMigration.canOffer(completed: true, legacyExists: true) == false)
+    @Test func settingsOffersNoImportOnceEverythingArrived() {
+        #expect(LegacyDataMigration.canOffer(verified: true, legacyExists: true) == false)
     }
 
     // MARK: - Importing a chosen folder
@@ -328,6 +299,109 @@ struct LegacyDataMigrationTests {
         #expect(manager.lastError == "Those are the wallpapers SpreadPaper uses now.")
         #expect(manager.legacyLibraryLooksRight(at: elsewhere))
         #expect(manager.lastError == nil)
+    }
+
+    // MARK: - What really arrived
+
+    @Test func aFullImportOfTheEarlierLibraryClearsItsRemoval() throws {
+        let (legacy, _) = try makeImportableLegacyRoot(presetCount: 2)
+        let destination = try makeTempDirectory()
+
+        try withDefaults { defaults in
+            #expect(LegacyDataMigration.hasArrived(libraryAt: legacy, defaults: defaults) == false)
+            _ = LegacyDataMigration.importLibrary(
+                from: legacy, destination: destination, defaults: defaults, legacyRoot: legacy
+            )
+            #expect(defaults.bool(forKey: LegacyDataMigration.verifiedKey))
+            #expect(LegacyDataMigration.hasArrived(libraryAt: legacy, defaults: defaults))
+
+            // Deleting an imported wallpaper here is the user's choice, not a loss.
+            try Data("[]".utf8).write(to: destination.appending(path: PresetStore.filename))
+            #expect(LegacyDataMigration.hasArrived(libraryAt: legacy, defaults: defaults))
+        }
+    }
+
+    @Test func anImportFlagWithoutAnImportNeverClearsARemoval() async throws {
+        let (legacy, _) = try makeImportableLegacyRoot(presetCount: 2)
+        let name = "LegacyDataMigrationTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(true, forKey: LegacyDataMigration.completedKey)
+
+        let removed = await LegacyDataMigration.removeLibrary(
+            at: legacy, inUse: try makeTempDirectory(), defaults: defaults
+        )
+        #expect(removed == false)
+        #expect(LegacyDataMigration.holdsLibrary(at: legacy), "wallpapers that never arrived must stay")
+    }
+
+    @Test func aFlagSetWithoutAnImportDoesNotBlockOne() throws {
+        let (legacy, _) = try makeImportableLegacyRoot(presetCount: 2)
+        let destination = try makeTempDirectory()
+
+        try withDefaults { defaults in
+            defaults.set(true, forKey: LegacyDataMigration.completedKey)
+            let outcome = LegacyDataMigration.importLibrary(
+                from: legacy, destination: destination, defaults: defaults, legacyRoot: legacy
+            )
+            #expect(outcome == .imported(count: 2))
+            #expect(defaults.bool(forKey: LegacyDataMigration.verifiedKey))
+        }
+    }
+
+    @Test func importingAnotherFolderLeavesTheEarlierLibraryOnOffer() throws {
+        let (backup, _) = try makeImportableLegacyRoot(presetCount: 1)
+        let (legacy, _) = try makeImportableLegacyRoot(presetCount: 2)
+        let destination = try makeTempDirectory()
+
+        try withDefaults { defaults in
+            _ = LegacyDataMigration.importLibrary(
+                from: backup, destination: destination, defaults: defaults, legacyRoot: legacy
+            )
+            #expect(defaults.bool(forKey: LegacyDataMigration.verifiedKey) == false)
+            #expect(LegacyDataMigration.hasArrived(libraryAt: legacy, defaults: defaults) == false)
+        }
+    }
+
+    @Test func aRecordThatCannotBeReadImportsNothingAndSettlesNothing() throws {
+        let (legacy, _) = try makePopulatedLegacyRoot()
+        let destination = try makeTempDirectory()
+
+        try withDefaults { defaults in
+            let outcome = LegacyDataMigration.importLibrary(
+                from: legacy, destination: destination, defaults: defaults, legacyRoot: legacy
+            )
+            #expect(outcome == .unreadable)
+            #expect(defaults.bool(forKey: LegacyDataMigration.completedKey) == false)
+            #expect(LegacyDataMigration.hasArrived(libraryAt: legacy, defaults: defaults) == false)
+        }
+        #expect(relativePaths(under: destination).isEmpty)
+    }
+
+    @Test func anImageThatDidNotArriveKeepsTheImportOnOfferUntilItDoes() throws {
+        let fm = FileManager.default
+        let (legacy, _) = try makeImportableLegacyRoot(presetCount: 1)
+        let destination = try makeTempDirectory()
+        let preset = try #require(try JSONDecoder().decode(
+            [SavedPreset].self, from: Data(contentsOf: legacy.appending(path: PresetStore.filename))
+        ).first)
+        let image = legacy.appending(path: preset.imageFilename)
+        try Data("image-bytes".utf8).write(to: image)
+        try fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: image.path)
+
+        try withDefaults { defaults in
+            _ = LegacyDataMigration.importLibrary(
+                from: legacy, destination: destination, defaults: defaults, legacyRoot: legacy
+            )
+            #expect(defaults.bool(forKey: LegacyDataMigration.verifiedKey) == false)
+
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: image.path)
+            _ = LegacyDataMigration.importLibrary(
+                from: legacy, destination: destination, defaults: defaults, legacyRoot: legacy
+            )
+            #expect(defaults.bool(forKey: LegacyDataMigration.verifiedKey))
+            #expect(fm.fileExists(atPath: destination.appending(path: preset.imageFilename).path))
+        }
     }
 
     // MARK: - Removing
