@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.13.0...v1.14.0) (2026-12-30)
+
+
+### Features
+
+* help people find a wallpaper that fits their displays ([#189](https://github.com/spreadpaper/SpreadPaper/issues/189)) ([60b0379](https://github.com/spreadpaper/SpreadPaper/commit/60b0379e29ca6260f5cc27075614b16086337bca))
+* spread the macOS wallpapers you already have ([#194](https://github.com/spreadpaper/SpreadPaper/issues/194)) ([da96319](https://github.com/spreadpaper/SpreadPaper/commit/da963196ef053683e156c9bafbe976bb2c1ab7c7))
+
 ## [1.13.0](https://github.com/spreadpaper/SpreadPaper/compare/v1.12.0...v1.13.0) (2026-12-29)
 
 
