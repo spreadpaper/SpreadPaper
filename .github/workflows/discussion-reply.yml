@@ -19,10 +19,15 @@ on:
         type: string
       body:
         description: The reply, in Markdown
-        required: true
+        required: false
         type: string
       reply_to:
         description: Node ID of the discussion comment to answer (DC_...), empty for a new comment
+        required: false
+        type: string
+
+      delete:
+        description: Node ID of a discussion comment by the bot (DC_...) to remove, posts nothing
         required: false
         type: string
 
@@ -54,11 +59,26 @@ jobs:
           NUMBER: ${{ inputs.number }}
           BODY: ${{ inputs.body }}
           REPLY_TO: ${{ inputs.reply_to }}
+          DELETE: ${{ inputs.delete }}
         run: |
           set -euo pipefail
           if ! [[ "$NUMBER" =~ ^[0-9]+$ ]]; then
             echo "::error::The discussion or issue must be a number."
             exit 1
+          fi
+          # The token could remove anyone's comment, so check that this one is the bot's.
+          if [ -n "$DELETE" ]; then
+            mine=$(gh api graphql -f id="$DELETE" \
+              -f query='query($id: ID!) { node(id: $id) { ... on DiscussionComment { viewerDidAuthor } } }' \
+              --jq '.data.node.viewerDidAuthor')
+            if [ "$mine" != true ]; then
+              echo "::error::That is not a discussion comment by the bot."
+              exit 1
+            fi
+            gh api graphql -f id="$DELETE" \
+              -f query='mutation($id: ID!) { deleteDiscussionComment(input: {id: $id}) { comment { id } } }' > /dev/null
+            echo "Removed the comment." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           if [ -z "${BODY//[[:space:]]/}" ]; then
             echo "::error::The reply is empty."
